@@ -6,28 +6,33 @@
 <title>16x16 HIT Progression Matrix</title>
 <style>
   :root {
-    --bg: #0b0d11;
-    --tile: #171a23;
-    --tile-hover: #202532;
-    --tile-header: #12151c;
-    --text: #e6e9ef;
-    --text-muted: #7b8399;
-    --text-dim: #4c5366;
-    --weight-color: #e2e8f0;
-    --weight-pred: #94a3b8;
-    --rep-color: #38bdf8;
-    --rep-pred: #5b8fb9;
-    --sep-color: #475569;
-    --accent: #6c8cff;
-    --accent-soft: rgba(108, 140, 255, 0.16);
-    --logged-bg: #162b26;
-    --logged-weight: #6ee7b7;
-    --logged-rep: #34d399;
-    --deload-bg: #241e14;
-    --deload-weight: #fcd34d;
-    --deload-rep: #f59e0b;
-    --push-tag: #60a5fa;
-    --pull-tag: #c084fc;
+    /* True OLED / Real Dark Palette */
+    --bg: #080808;
+    --tile: #141414;
+    --tile-hover: #1e1e1e;
+    --tile-header: #101010;
+    --input-bg: #1c1c1c;
+    --text: rgba(255, 255, 255, 0.90);
+    --text-muted: rgba(255, 255, 255, 0.45);
+    --text-dim: rgba(255, 255, 255, 0.25);
+
+    /* Two-tone Weight (Center) vs Reps (Top-Right Badge) */
+    --weight-color: #ffffff;
+    --weight-pred: rgba(255, 255, 255, 0.78);
+    --rep-color: #69a8df;
+    --rep-pred: #5a94c7;
+
+    /* Accent & States */
+    --accent: #529cca;
+    --accent-soft: rgba(82, 156, 202, 0.16);
+    --logged-bg: #11221a;
+    --logged-weight: #7ee2a8;
+    --logged-rep: #4dab77;
+    --deload-bg: #1e1910;
+    --deload-weight: #e5be70;
+    --deload-rep: #c99b42;
+    --push-tag: #78a9d6;
+    --pull-tag: #b48ead;
   }
 
   * {
@@ -47,7 +52,7 @@
   }
 
   .header {
-    max-width: 1640px;
+    max-width: 1400px;
     margin: 0 auto 14px auto;
     display: flex;
     flex-wrap: wrap;
@@ -79,7 +84,7 @@
   .btn {
     background: var(--tile);
     color: var(--text);
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.05);
     padding: 7px 12px;
     border-radius: 9px;
     font-size: 12px;
@@ -97,22 +102,26 @@
 
   .btn.active {
     background: var(--accent-soft);
-    color: #a5b8ff;
+    border-color: rgba(82, 156, 202, 0.35);
+    color: #8cc5e8;
   }
 
   .btn.sync-ok {
-    background: rgba(52, 211, 153, 0.14);
-    color: #6ee7b7;
+    background: rgba(77, 171, 119, 0.14);
+    border-color: rgba(77, 171, 119, 0.28);
+    color: #7ee2a8;
   }
 
   .btn.sync-err {
-    background: rgba(239, 68, 68, 0.16);
-    color: #fca5a5;
+    background: rgba(235, 87, 87, 0.14);
+    border-color: rgba(235, 87, 87, 0.28);
+    color: #eb5757;
   }
 
   .btn-danger:hover {
-    background: rgba(239, 68, 68, 0.18);
-    color: #fca5a5;
+    background: rgba(235, 87, 87, 0.14);
+    border-color: rgba(235, 87, 87, 0.28);
+    color: #eb5757;
   }
 
   .sync-dot {
@@ -122,11 +131,11 @@
     background: var(--text-dim);
   }
 
-  .btn.sync-ok .sync-dot { background: #34d399; }
-  .btn.sync-err .sync-dot { background: #f87171; }
+  .btn.sync-ok .sync-dot { background: #7ee2a8; }
+  .btn.sync-err .sync-dot { background: #eb5757; }
 
   .legend {
-    max-width: 1640px;
+    max-width: 1400px;
     margin: 0 auto 12px auto;
     display: flex;
     flex-wrap: wrap;
@@ -148,27 +157,25 @@
   }
 
   .swatch.logged { background: var(--logged-bg); }
-  .swatch.pred { background: var(--tile); }
+  .swatch.pred { background: var(--tile); border: 1px solid rgba(255,255,255,0.06); }
   .swatch.deload { background: var(--deload-bg); }
 
   .table-wrapper {
-    max-width: 1640px;
+    max-width: 1400px;
     margin: 0 auto;
     overflow-x: auto;
-    padding-bottom: 8px;
+    padding-bottom: 10px;
   }
 
   table {
-    width: 100%;
     border-collapse: separate;
     border-spacing: 5px 5px;
-    min-width: 1340px;
+    width: max-content;
   }
 
   th, td {
     padding: 0;
     text-align: center;
-    height: 36px;
     border: none;
   }
 
@@ -178,56 +185,106 @@
     background: var(--tile-header);
     color: var(--text-muted);
     font-weight: 600;
-    font-size: 11px;
+    font-size: 10.5px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
     z-index: 10;
-    height: 34px;
-    border-radius: 9px;
+    height: 30px;
+    width: 52px;
+    min-width: 52px;
+    max-width: 52px;
+    border-radius: 8px;
   }
 
   thead th.deload-col {
     color: var(--deload-rep);
-    background: #1c1812;
+    background: #17130c;
   }
 
+  /* Sticky Exercise Meta Block (Name + Start Weight + Freq) */
   th.ex-col, td.ex-col {
     position: sticky;
     left: 0;
     z-index: 11;
     background: var(--tile);
     text-align: left;
-    min-width: 195px;
-    max-width: 195px;
-    padding: 0 12px;
-    border-radius: 10px;
-    box-shadow: 6px 0 12px rgba(11, 13, 17, 0.75);
+    width: 256px;
+    min-width: 256px;
+    max-width: 256px;
+    padding: 0 8px;
+    border-radius: 11px;
+    box-shadow: 8px 0 16px rgba(8, 8, 8, 0.88);
   }
 
   thead th.ex-col {
     z-index: 12;
     background: var(--tile-header);
+    padding: 0 10px;
+    border-radius: 8px;
   }
 
-  .ex-name {
-    font-weight: 500;
-    color: var(--text);
-    font-size: 12.5px;
-    display: flex;
+  .ex-header-grid {
+    display: grid;
+    grid-template-columns: 1fr 44px 36px;
     align-items: center;
-    justify-content: space-between;
-    gap: 6px;
+    gap: 4px;
+    width: 100%;
   }
 
-  .tier-badge {
+  .ex-header-grid span:nth-child(2),
+  .ex-header-grid span:nth-child(3) {
+    text-align: center;
     font-size: 10px;
-    color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.05);
-    padding: 2px 6px;
-    border-radius: 6px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: var(--text-dim);
   }
 
+  .ex-meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 44px 36px;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    height: 100%;
+  }
+
+  .meta-input {
+    width: 100%;
+    height: 32px;
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 0 5px;
+    outline: none;
+    transition: background 0.12s ease;
+  }
+
+  .meta-input:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .meta-input:focus {
+    background: var(--input-bg);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+
+  .meta-num {
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.03);
+    padding: 0 2px;
+  }
+
+  .meta-num:focus {
+    color: var(--text);
+  }
+
+  /* Visual gaps between thematic groups */
   tr.gap-small td {
     height: 8px;
     background: transparent;
@@ -261,11 +318,14 @@
   .group-label.push { color: var(--push-tag); }
   .group-label.pull { color: var(--pull-tag); }
 
+  /* 1:1 Aspect Ratio Squircle Cell Tiles */
   td.cell {
-    min-width: 74px;
-    height: 36px;
+    width: 52px;
+    min-width: 52px;
+    max-width: 52px;
+    height: 52px;
     background: var(--tile);
-    border-radius: 10px;
+    border-radius: 12px;
     position: relative;
     transition: background 0.14s ease;
     cursor: pointer;
@@ -286,29 +346,34 @@
   .cell-display {
     width: 100%;
     height: 100%;
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 3px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 12px;
     pointer-events: none;
     user-select: none;
   }
 
+  /* Centered Weight Number */
   .w-val {
     color: var(--weight-pred);
-    font-weight: 500;
-  }
-
-  .sep-val {
-    color: var(--sep-color);
-    font-size: 10.5px;
-  }
-
-  .r-val {
-    color: var(--rep-pred);
+    font-size: 13px;
     font-weight: 600;
+    letter-spacing: -0.02em;
+    transform: translateY(3px);
+  }
+
+  /* Top-Right Corner Reps Badge ("x6") */
+  .r-badge {
+    position: absolute;
+    top: 4px;
+    right: 5px;
+    color: var(--rep-pred);
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
   }
 
   td.cell.logged .w-val {
@@ -316,7 +381,7 @@
     font-weight: 700;
   }
 
-  td.cell.logged .r-val {
+  td.cell.logged .r-badge {
     color: var(--logged-rep);
     font-weight: 700;
   }
@@ -325,7 +390,7 @@
     color: var(--deload-weight);
   }
 
-  td.cell.deload-col .r-val {
+  td.cell.deload-col .r-badge {
     color: var(--deload-rep);
   }
 
@@ -334,16 +399,16 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    background: #1e2433;
+    background: var(--input-bg);
     border: none;
-    border-radius: 10px;
+    border-radius: 12px;
     outline: none;
     text-align: center;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     color: #ffffff;
-    padding: 4px;
+    padding: 2px;
     box-shadow: inset 0 0 0 1.5px var(--accent);
     opacity: 0;
     pointer-events: none;
@@ -362,7 +427,7 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(5, 7, 10, 0.78);
+    background: rgba(0, 0, 0, 0.84);
     display: none;
     align-items: center;
     justify-content: center;
@@ -375,12 +440,13 @@
   }
 
   .modal {
-    background: #141821;
+    background: #141414;
+    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
     padding: 20px;
     max-width: 440px;
     width: 100%;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
   }
 
   .modal h2 {
@@ -412,8 +478,8 @@
 
   .field input {
     width: 100%;
-    background: #0d1016;
-    border: 1px solid #262c3d;
+    background: #0c0c0c;
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 8px;
     padding: 8px 10px;
     color: var(--text);
@@ -434,7 +500,7 @@
   }
 
   .footer-note {
-    max-width: 1640px;
+    max-width: 1400px;
     margin: 12px auto 0 auto;
     display: flex;
     flex-wrap: wrap;
@@ -448,12 +514,31 @@
     body { padding: 10px; }
     table { border-spacing: 4px 4px; }
     th.ex-col, td.ex-col {
-      min-width: 145px;
-      max-width: 145px;
-      padding: 0 9px;
+      width: 205px;
+      min-width: 205px;
+      max-width: 205px;
+      padding: 0 6px;
     }
-    .tier-badge { display: none; }
-    td.cell { min-width: 68px; }
+    .ex-header-grid, .ex-meta-grid {
+      grid-template-columns: 1fr 38px 32px;
+      gap: 3px;
+    }
+    .meta-input { font-size: 11.5px; }
+    .meta-num { font-size: 10.5px; }
+    thead th {
+      width: 48px;
+      min-width: 48px;
+      max-width: 48px;
+    }
+    td.cell {
+      width: 48px;
+      min-width: 48px;
+      max-width: 48px;
+      height: 48px;
+      border-radius: 11px;
+    }
+    .w-val { font-size: 12px; }
+    .r-badge { font-size: 9px; top: 3px; right: 4px; }
   }
 </style>
 </head>
@@ -462,7 +547,7 @@
 <div class="header">
   <div class="title-block">
     <h1>16 × 16 HIT Progression Matrix</h1>
-    <p>Tap any tile to log actuals (e.g. <code>65x6</code> or <code>65x5</code>) — future weeks recalculate &amp; sync automatically.</p>
+    <p>Tap any square to log actuals (e.g. <code>65x6</code> or <code>65x5</code>) — future weeks recalculate &amp; sync automatically.</p>
   </div>
   <div class="controls">
     <button id="syncBtn" class="btn" onclick="openSyncModal()">
@@ -480,22 +565,20 @@
   <div class="legend-item"><span class="swatch logged"></span>Logged Actual (Anchor)</div>
   <div class="legend-item"><span class="swatch pred"></span>Auto-Predicted Target</div>
   <div class="legend-item"><span class="swatch deload"></span>Week 11 Deload (~80%)</div>
-  <div class="legend-item">Colors: <strong style="color:var(--weight-color)">Weight</strong> × <strong style="color:var(--rep-color)">Reps</strong> &bull; Clear a tile to revert to prediction</div>
+  <div class="legend-item">Layout: <strong style="color:var(--weight-color)">Center = Weight</strong> &bull; <strong style="color:var(--rep-color)">Top-Right = ×Reps</strong></div>
 </div>
 
 <div class="table-wrapper">
   <table id="gridTable">
     <thead>
-      <tr id="headerRow">
-        <th class="ex-col">Exercise (2×6 HIT)</th>
-      </tr>
+      <tr id="headerRow"></tr>
     </thead>
     <tbody id="gridBody"></tbody>
   </table>
 </div>
 
 <div class="footer-note">
-  <span>Tiers: [80kg] +2.5kg/wk &bull; [40kg] 6&rarr;8 reps then +2.5kg/2wks &bull; [20kg] 6&rarr;8&rarr;10 reps then +2.5kg/3wks &bull; [BW/Abs] +1–2 reps/wk</span>
+  <span>Freq Rule: <strong>1</strong> = +2.5kg/wk &bull; <strong>2</strong> = 6&rarr;8 reps then +2.5kg &bull; <strong>3</strong> = 6&rarr;8&rarr;10 reps then +2.5kg &bull; <strong>N</strong> = +(N-1)×2 reps before +2.5kg</span>
   <span>This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.</span>
 </div>
 
@@ -503,7 +586,7 @@
 <div id="syncModal" class="modal-backdrop" onclick="if(event.target===this)closeSyncModal()">
   <div class="modal">
     <h2>Live Cloud Sync (JSONBin.io)</h2>
-    <p>Paste your free <strong>JSONBin Master Key</strong> once. Leaving <strong>Bin ID</strong> blank on your first device will auto-create a private cloud bin—then copy that Bin ID onto your second device so both stay synced live.</p>
+    <p>Paste your free <strong>JSONBin Master Key</strong> once. Leaving <strong>Bin ID</strong> blank on your first device will auto-create a private cloud bin—then copy that Bin ID onto your second device so both stay synced automatically every 15 seconds.</p>
     <div class="field">
       <label>JSONBin X-Master-Key</label>
       <input type="password" id="apiKeyInput" placeholder="$2a$10$...">
@@ -524,41 +607,42 @@
 
 <script>
   const WEEKS = 16;
-  const STORAGE_KEY = 'hit_matrix_16x16_v3';
+  const STORAGE_KEY = 'hit_matrix_16x16_v5';
   const SYNC_CFG_KEY = 'hit_matrix_sync_cfg_v1';
 
-  const ROWS = [
+  const DEFAULT_ROWS = [
     { type: 'group', label: 'PUSH DAYS (MON / THU)', cls: 'push' },
-    { id: 'incline_bench', name: 'Incline Bar Bench', tier: '80kg', mode: 'w80', defaultW: 60, defaultR: 6 },
-    { id: 'db_shoulder', name: 'DB Shoulder Press', tier: '40kg', mode: 'w40', defaultW: 35, defaultR: 6 },
-    { id: 'pec_deck', name: 'Pec Deck', tier: '20kg', mode: 'w20', defaultW: 20, defaultR: 6 },
+    { id: 'incline_bench', name: 'Incline Bar Bench', defaultW: 60, defaultFreq: 1, defaultR: 6 },
+    { id: 'db_shoulder', name: 'DB Shoulder Press', defaultW: 35, defaultFreq: 2, defaultR: 6 },
+    { id: 'pec_deck', name: 'Pec Deck', defaultW: 20, defaultFreq: 3, defaultR: 6 },
     { type: 'gap-small' },
-    { id: 'lat_raise', name: 'Lateral Raise', tier: '20kg', mode: 'w20', defaultW: 16, defaultR: 6 },
+    { id: 'lat_raise', name: 'Lateral Raise', defaultW: 16, defaultFreq: 3, defaultR: 6 },
     { type: 'gap-small' },
-    { id: 'jm_press', name: 'JM Press', tier: '40kg', mode: 'w40', defaultW: 35, defaultR: 6 },
+    { id: 'jm_press', name: 'JM Press', defaultW: 35, defaultFreq: 2, defaultR: 6 },
     { type: 'gap-small' },
-    { id: 'serratus_punch', name: 'Serratus Punch', tier: 'misc', mode: 'repOnly', defaultW: 15, defaultR: 10 },
-    { id: 'cable_crunch', name: 'Cable Crunch', tier: 'abs', mode: 'w20', defaultW: 30, defaultR: 8 },
-    { id: 'neck_curl', name: 'Neck Curl', tier: 'neck', mode: 'repOnly', defaultW: 10, defaultR: 12 },
+    { id: 'serratus_punch', name: 'Serratus Punch', defaultW: 15, defaultFreq: 3, defaultR: 6 },
+    { id: 'cable_crunch', name: 'Cable Crunch', defaultW: 30, defaultFreq: 3, defaultR: 6 },
+    { id: 'neck_curl', name: 'Neck Curl', defaultW: 10, defaultFreq: 3, defaultR: 6 },
 
     { type: 'gap-major', label: 'PULL DAYS (TUE / FRI)', cls: 'pull' },
 
-    { id: 'rdl', name: 'Romanian Deadlift', tier: '80kg', mode: 'w80', defaultW: 80, defaultR: 6 },
-    { id: 'lat_pulldown', name: 'Lat Pulldown', tier: '80kg', mode: 'w80', defaultW: 65, defaultR: 6 },
-    { id: 'face_pull', name: 'Face Pull', tier: '20kg', mode: 'w20', defaultW: 20, defaultR: 6 },
+    { id: 'rdl', name: 'Romanian Deadlift', defaultW: 80, defaultFreq: 1, defaultR: 6 },
+    { id: 'lat_pulldown', name: 'Lat Pulldown', defaultW: 65, defaultFreq: 1, defaultR: 6 },
+    { id: 'face_pull', name: 'Face Pull', defaultW: 20, defaultFreq: 3, defaultR: 6 },
     { type: 'gap-small' },
-    { id: 'rear_fly', name: 'Rear Delt Fly', tier: '20kg', mode: 'w20', defaultW: 16, defaultR: 6 },
+    { id: 'rear_fly', name: 'Rear Delt Fly', defaultW: 16, defaultFreq: 3, defaultR: 6 },
     { type: 'gap-small' },
-    { id: 'bar_curl', name: 'Barbell Curl', tier: '40kg', mode: 'w40', defaultW: 35, defaultR: 6 },
+    { id: 'bar_curl', name: 'Barbell Curl', defaultW: 35, defaultFreq: 2, defaultR: 6 },
     { type: 'gap-small' },
-    { id: 'db_pullover', name: 'DB Pullover', tier: '20kg', mode: 'w20', defaultW: 20, defaultR: 6 },
-    { id: 'rev_crunch', name: 'Reverse Crunch', tier: 'abs', mode: 'bw', defaultW: 0, defaultR: 10 },
-    { id: 'neck_ext', name: 'Neck Extension', tier: 'neck', mode: 'repOnly', defaultW: 10, defaultR: 12 }
+    { id: 'db_pullover', name: 'DB Pullover', defaultW: 20, defaultFreq: 3, defaultR: 6 },
+    { id: 'rev_crunch', name: 'Reverse Crunch', defaultW: 0, defaultFreq: 4, defaultR: 6 },
+    { id: 'neck_ext', name: 'Neck Extension', defaultW: 10, defaultFreq: 3, defaultR: 6 }
   ];
 
   let state = {
     deloadEnabled: true,
     updatedAt: 0,
+    meta: {},
     logs: {}
   };
 
@@ -566,6 +650,17 @@
     apiKey: '',
     binId: ''
   };
+
+  let isSyncing = false;
+
+  function getExMeta(ex) {
+    const m = (state.meta && state.meta[ex.id]) || {};
+    return {
+      name: m.name !== undefined && m.name !== '' ? m.name : ex.name,
+      startW: m.startW !== undefined && !isNaN(parseFloat(m.startW)) ? parseFloat(m.startW) : ex.defaultW,
+      freq: m.freq !== undefined && parseInt(m.freq, 10) >= 1 ? parseInt(m.freq, 10) : ex.defaultFreq
+    };
+  }
 
   function setSyncStatus(status, label) {
     const btn = document.getElementById('syncBtn');
@@ -583,12 +678,15 @@
     } catch (e) {}
 
     try {
-      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('hit_matrix_16x16_v2') || localStorage.getItem('hit_matrix_16x16_v1');
+      const saved = localStorage.getItem(STORAGE_KEY) ||
+                    localStorage.getItem('hit_matrix_16x16_v4') ||
+                    localStorage.getItem('hit_matrix_16x16_v3');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
           state.deloadEnabled = parsed.deloadEnabled !== undefined ? parsed.deloadEnabled : true;
           state.updatedAt = parsed.updatedAt || 0;
+          state.meta = parsed.meta || {};
           state.logs = parsed.logs || {};
         }
       }
@@ -608,7 +706,8 @@
   }
 
   async function pushToCloud() {
-    if (!syncCfg.apiKey) return;
+    if (!syncCfg.apiKey || isSyncing) return;
+    isSyncing = true;
     setSyncStatus('pending', 'Syncing...');
     try {
       if (!syncCfg.binId) {
@@ -642,11 +741,16 @@
       }
     } catch (err) {
       setSyncStatus('err', 'Sync Error');
+    } finally {
+      isSyncing = false;
     }
   }
 
   async function pullFromCloud(silent = false) {
-    if (!syncCfg.apiKey || !syncCfg.binId) return;
+    if (!syncCfg.apiKey || !syncCfg.binId || isSyncing) return;
+    if (silent && document.activeElement && document.activeElement.tagName === 'INPUT') return;
+
+    isSyncing = true;
     if (!silent) setSyncStatus('pending', 'Pulling...');
     try {
       const res = await fetch(`https://api.jsonbin.io/v3/b/${syncCfg.binId}/latest`, {
@@ -658,21 +762,26 @@
       const data = await res.json();
       const remote = data.record;
       if (remote && typeof remote === 'object' && remote.logs) {
-        if ((remote.updatedAt || 0) >= (state.updatedAt || 0)) {
+        if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
           state = {
             deloadEnabled: remote.deloadEnabled !== undefined ? remote.deloadEnabled : true,
             updatedAt: remote.updatedAt || Date.now(),
+            meta: remote.meta || {},
             logs: remote.logs || {}
           };
           saveLocal();
           renderTable();
-        } else {
+        } else if ((state.updatedAt || 0) > (remote.updatedAt || 0)) {
+          isSyncing = false;
           await pushToCloud();
+          return;
         }
       }
       setSyncStatus('ok', 'Synced');
     } catch (err) {
       setSyncStatus('err', 'Sync Error');
+    } finally {
+      isSyncing = false;
     }
   }
 
@@ -718,8 +827,8 @@
     if (m) {
       return { w: parseFloat(m[1]), r: parseInt(m[2], 10) };
     }
-    const bwMatch = clean.match(/^(?:bw)?[x*\/]?(\d+)$/);
-    if (bwMatch && fallbackW === 0) {
+    const bwMatch = clean.match(/^bw[x*\/]?(\d+)$/);
+    if (bwMatch) {
       return { w: 0, r: parseInt(bwMatch[1], 10) };
     }
     const numOnly = clean.match(/^(\d+(?:\.\d+)?)$/);
@@ -733,58 +842,46 @@
     return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
   }
 
-  function formatRawText(w, r, mode) {
-    if (mode === 'bw' && w === 0) return `BWx${r}`;
+  function formatRawText(w, r) {
+    if (w === 0) return `BWx${r}`;
     return `${formatNumber(w)}x${r}`;
   }
 
-  function buildDisplayHTML(rawStr, fallbackW, fallbackR, mode) {
+  function buildDisplayHTML(rawStr, fallbackW, fallbackR) {
     const parsed = parseEntry(rawStr, fallbackW, fallbackR);
     if (parsed) {
-      const wLabel = (mode === 'bw' && parsed.w === 0) ? 'BW' : formatNumber(parsed.w);
-      const extraMatch = rawStr.trim().match(/^\d+(?:\.\d+)?\s*[x*\/]\s*\d+(.*)$/i);
+      const wLabel = parsed.w === 0 ? 'BW' : formatNumber(parsed.w);
+      const extraMatch = rawStr.trim().match(/^(?:bw|\d+(?:\.\d+)?)\s*[x*\/]\s*\d+(.*)$/i);
       const suffix = extraMatch && extraMatch[1] ? extraMatch[1].trim() : '';
-      return `<span class="w-val">${wLabel}</span><span class="sep-val">×</span><span class="r-val">${parsed.r}${suffix}</span>`;
-    }
-    if (/^bw\s*[x*\/]\s*\d+/i.test(rawStr.trim())) {
-      const m = rawStr.trim().match(/^bw\s*[x*\/]\s*(\d+.*)$/i);
-      return `<span class="w-val">BW</span><span class="sep-val">×</span><span class="r-val">${m[1]}</span>`;
+      return `<span class="r-badge">x${parsed.r}${suffix}</span><span class="w-val">${wLabel}</span>`;
     }
     return `<span class="w-val">${rawStr}</span>`;
   }
 
-  function stepProgression(w, r, mode) {
-    if (mode === 'w80') {
-      if (r >= 6) return { w: w + 2.5, r: 6 };
-      return { w: w, r: 6 };
+  function stepProgression(w, r, freq) {
+    const f = Math.max(1, parseInt(freq, 10) || 1);
+    const baseR = 6;
+    const maxR = baseR + (f - 1) * 2;
+
+    if (r < baseR) {
+      return { w: w, r: baseR };
     }
-    if (mode === 'w40') {
-      if (r < 6) return { w: w, r: 6 };
-      if (r < 8) return { w: w, r: 8 };
-      return { w: w + 2.5, r: 6 };
+    if (r < maxR) {
+      return { w: w, r: Math.min(maxR, r + 2) };
     }
-    if (mode === 'w20') {
-      if (r < 6) return { w: w, r: 6 };
-      if (r < 8) return { w: w, r: 8 };
-      if (r < 10) return { w: w, r: 10 };
-      return { w: w + 2.5, r: 6 };
+    if (w === 0) {
+      return { w: 0, r: r + 2 };
     }
-    if (mode === 'repOnly') {
-      if (r < 15) return { w: w, r: r + 1 };
-      return { w: w + 2.5, r: 10 };
-    }
-    if (mode === 'bw') {
-      return { w: w, r: r + 1 };
-    }
-    return { w, r };
+    return { w: w + 2.5, r: baseR };
   }
 
   function computeRowPredictions(ex) {
+    const meta = getExMeta(ex);
     const exLogs = state.logs[ex.id] || {};
     const cells = new Array(WEEKS);
 
-    let currW = ex.defaultW;
-    let currR = ex.defaultR;
+    let currW = meta.startW;
+    let currR = ex.defaultR || 6;
 
     for (let wk = 0; wk < WEEKS; wk++) {
       const isDeload = state.deloadEnabled && wk === 10;
@@ -793,37 +890,35 @@
       if (rawLog && rawLog.trim() !== '') {
         cells[wk] = {
           rawText: rawLog.trim(),
-          html: buildDisplayHTML(rawLog.trim(), currW, currR, ex.mode),
+          html: buildDisplayHTML(rawLog.trim(), currW, currR),
           isLogged: true,
           isDeload
         };
         const parsed = parseEntry(rawLog, currW, currR);
         if (parsed && !isDeload) {
-          const next = stepProgression(parsed.w, parsed.r, ex.mode);
+          const next = stepProgression(parsed.w, parsed.r, meta.freq);
           currW = next.w;
           currR = next.r;
         }
       } else {
         if (isDeload) {
-          const deloadW = ex.mode === 'bw' && currW === 0
-            ? 0
-            : Math.round((currW * 0.8) / 2.5) * 2.5;
-          const raw = formatRawText(deloadW, currR, ex.mode);
+          const deloadW = currW === 0 ? 0 : Math.round((currW * 0.8) / 2.5) * 2.5;
+          const raw = formatRawText(deloadW, currR);
           cells[wk] = {
             rawText: raw,
-            html: buildDisplayHTML(raw, deloadW, currR, ex.mode),
+            html: buildDisplayHTML(raw, deloadW, currR),
             isLogged: false,
             isDeload: true
           };
         } else {
-          const raw = formatRawText(currW, currR, ex.mode);
+          const raw = formatRawText(currW, currR);
           cells[wk] = {
             rawText: raw,
-            html: buildDisplayHTML(raw, currW, currR, ex.mode),
+            html: buildDisplayHTML(raw, currW, currR),
             isLogged: false,
             isDeload: false
           };
-          const next = stepProgression(currW, currR, ex.mode);
+          const next = stepProgression(currW, currR, meta.freq);
           currW = next.w;
           currR = next.r;
         }
@@ -834,11 +929,20 @@
 
   function renderTable() {
     const headerRow = document.getElementById('headerRow');
-    headerRow.innerHTML = '<th class="ex-col">Exercise (2×6 HIT)</th>';
+    headerRow.innerHTML = `
+      <th class="ex-col">
+        <div class="ex-header-grid">
+          <span>Exercise</span>
+          <span title="Starting Weight (kg)">Start</span>
+          <span title="Weeks per Weight Jump (1=+2.5kg/wk, 2=+2 reps/2wks, 3=6-8-10 reps)">Freq</span>
+        </div>
+      </th>
+    `;
+
     for (let wk = 0; wk < WEEKS; wk++) {
       const th = document.createElement('th');
       const isDeload = state.deloadEnabled && wk === 10;
-      th.textContent = isDeload ? `Wk ${wk + 1} (DL)` : `Wk ${wk + 1}`;
+      th.textContent = isDeload ? `W${wk + 1} DL` : `W${wk + 1}`;
       if (isDeload) th.classList.add('deload-col');
       headerRow.appendChild(th);
     }
@@ -846,7 +950,7 @@
     const tbody = document.getElementById('gridBody');
     tbody.innerHTML = '';
 
-    ROWS.forEach(row => {
+    DEFAULT_ROWS.forEach(row => {
       if (row.type === 'group') {
         const tr = document.createElement('tr');
         tr.className = 'group-header';
@@ -881,10 +985,88 @@
         return;
       }
 
+      const meta = getExMeta(row);
       const tr = document.createElement('tr');
+
       const nameTd = document.createElement('td');
       nameTd.className = 'ex-col';
-      nameTd.innerHTML = `<div class="ex-name"><span>${row.name}</span><span class="tier-badge">${row.tier}</span></div>`;
+
+      const metaWrap = document.createElement('div');
+      metaWrap.className = 'ex-meta-grid';
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.className = 'meta-input';
+      nameInput.value = meta.name;
+      nameInput.title = 'Edit exercise name';
+      nameInput.addEventListener('blur', function() {
+        const val = this.value.trim();
+        if (!state.meta[row.id]) state.meta[row.id] = {};
+        if (val && val !== meta.name) {
+          state.meta[row.id].name = val;
+          commitChange();
+        } else if (!val) {
+          this.value = meta.name;
+        }
+      });
+      nameInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') nameInput.blur();
+      });
+
+      const startInput = document.createElement('input');
+      startInput.type = 'text';
+      startInput.className = 'meta-input meta-num';
+      startInput.value = meta.startW === 0 ? 'BW' : formatNumber(meta.startW);
+      startInput.title = 'Starting weight (kg) or BW';
+      startInput.addEventListener('focus', function() { this.select(); });
+      startInput.addEventListener('blur', function() {
+        const raw = this.value.trim().toLowerCase();
+        if (!state.meta[row.id]) state.meta[row.id] = {};
+        if (raw === 'bw' || raw === '0') {
+          if (meta.startW !== 0) {
+            state.meta[row.id].startW = 0;
+            commitChange();
+          } else {
+            this.value = 'BW';
+          }
+          return;
+        }
+        const num = parseFloat(raw);
+        if (!isNaN(num) && num >= 0 && num !== meta.startW) {
+          state.meta[row.id].startW = num;
+          commitChange();
+        } else {
+          this.value = meta.startW === 0 ? 'BW' : formatNumber(meta.startW);
+        }
+      });
+      startInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') startInput.blur();
+      });
+
+      const freqInput = document.createElement('input');
+      freqInput.type = 'text';
+      freqInput.className = 'meta-input meta-num';
+      freqInput.value = String(meta.freq);
+      freqInput.title = 'Frequency: 1 = +2.5kg/wk, 2 = +2 reps/2wks, 3 = 6->8->10 reps';
+      freqInput.addEventListener('focus', function() { this.select(); });
+      freqInput.addEventListener('blur', function() {
+        const num = parseInt(this.value.trim(), 10);
+        if (!state.meta[row.id]) state.meta[row.id] = {};
+        if (!isNaN(num) && num >= 1 && num <= 12 && num !== meta.freq) {
+          state.meta[row.id].freq = num;
+          commitChange();
+        } else {
+          this.value = String(meta.freq);
+        }
+      });
+      freqInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') freqInput.blur();
+      });
+
+      metaWrap.appendChild(nameInput);
+      metaWrap.appendChild(startInput);
+      metaWrap.appendChild(freqInput);
+      nameTd.appendChild(metaWrap);
       tr.appendChild(nameTd);
 
       const predictions = computeRowPredictions(row);
@@ -902,7 +1084,7 @@
         const input = document.createElement('input');
         input.type = 'text';
         input.value = cellData.rawText;
-        input.setAttribute('aria-label', `${row.name} Week ${wk + 1}`);
+        input.setAttribute('aria-label', `${meta.name} Week ${wk + 1}`);
 
         function startEditing() {
           td.classList.add('editing');
@@ -967,8 +1149,9 @@
   }
 
   function resetAll() {
-    if (confirm('Clear all logged sets and reset the 16x16 grid to default predictions?')) {
+    if (confirm('Clear all logged sets and reset custom names, start weights, and frequencies?')) {
       state.logs = {};
+      state.meta = {};
       commitChange();
     }
   }
@@ -995,7 +1178,12 @@
       try {
         const parsed = JSON.parse(e.target.result);
         if (parsed && parsed.logs) {
-          state = parsed;
+          state = {
+            deloadEnabled: parsed.deloadEnabled !== undefined ? parsed.deloadEnabled : true,
+            updatedAt: Date.now(),
+            meta: parsed.meta || {},
+            logs: parsed.logs || {}
+          };
           commitChange();
         }
       } catch (err) {
@@ -1006,7 +1194,6 @@
     event.target.value = '';
   }
 
-  // Initial boot + automatic background pull on page focus
   loadLocal();
   renderTable();
   if (syncCfg.apiKey && syncCfg.binId) {
@@ -1017,6 +1204,11 @@
       pullFromCloud(true);
     }
   });
+  setInterval(() => {
+    if (syncCfg.apiKey && syncCfg.binId && !document.hidden) {
+      pullFromCloud(true);
+    }
+  }, 15000);
 </script>
 </body>
 </html>
