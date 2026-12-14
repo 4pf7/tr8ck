@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>16x16 HIT Progression Matrix</title>
+<style>
+  :root {
+    --bg: #0b0d11;
+    --tile: #171a23;
+    --tile-hover: #202532;
+    --tile-header: #12151c;
+    --text: #e6e9ef;
+    --text-muted: #7b8399;
+    --text-dim: #4c5366;
+    --weight-color: #e2e8f0;
+    --weight-pred: #94a3b8;
+    --rep-color: #38bdf8;
+    --rep-pred: #5b8fb9;
+    --sep-color: #475569;
+    --accent: #6c8cff;
+    --accent-soft: rgba(108, 140, 255, 0.16);
+    --logged-bg: #162b26;
+    --logged-weight: #6ee7b7;
+    --logged-rep: #34d399;
+    --deload-bg: #241e14;
+    --deload-weight: #fcd34d;
+    --deload-rep: #f59e0b;
+    --push-tag: #60a5fa;
+    --pull-tag: #c084fc;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    padding: 18px;
+  }
+
+  .header {
+    max-width: 1640px;
+    margin: 0 auto 14px auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .title-block h1 {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .title-block p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn {
+    background: var(--tile);
+    color: var(--text);
+    border: none;
+    padding: 7px 12px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:hover {
+    background: var(--tile-hover);
+  }
+
+  .btn.active {
+    background: var(--accent-soft);
+    color: #a5b8ff;
+  }
+
+  .btn.sync-ok {
+    background: rgba(52, 211, 153, 0.14);
+    color: #6ee7b7;
+  }
+
+  .btn.sync-err {
+    background: rgba(239, 68, 68, 0.16);
+    color: #fca5a5;
+  }
+
+  .btn-danger:hover {
+    background: rgba(239, 68, 68, 0.18);
+    color: #fca5a5;
+  }
+
+  .sync-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+
+  .btn.sync-ok .sync-dot { background: #34d399; }
+  .btn.sync-err .sync-dot { background: #f87171; }
+
+  .legend {
+    max-width: 1640px;
+    margin: 0 auto 12px auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 4px;
+  }
+
+  .swatch.logged { background: var(--logged-bg); }
+  .swatch.pred { background: var(--tile); }
+  .swatch.deload { background: var(--deload-bg); }
+
+  .table-wrapper {
+    max-width: 1640px;
+    margin: 0 auto;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 5px 5px;
+    min-width: 1340px;
+  }
+
+  th, td {
+    padding: 0;
+    text-align: center;
+    height: 36px;
+    border: none;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background: var(--tile-header);
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    z-index: 10;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  thead th.deload-col {
+    color: var(--deload-rep);
+    background: #1c1812;
+  }
+
+  th.ex-col, td.ex-col {
+    position: sticky;
+    left: 0;
+    z-index: 11;
+    background: var(--tile);
+    text-align: left;
+    min-width: 195px;
+    max-width: 195px;
+    padding: 0 12px;
+    border-radius: 10px;
+    box-shadow: 6px 0 12px rgba(11, 13, 17, 0.75);
+  }
+
+  thead th.ex-col {
+    z-index: 12;
+    background: var(--tile-header);
+  }
+
+  .ex-name {
+    font-weight: 500;
+    color: var(--text);
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .tier-badge {
+    font-size: 10px;
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.05);
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  tr.gap-small td {
+    height: 8px;
+    background: transparent;
+  }
+
+  tr.gap-major td {
+    height: 24px;
+    background: transparent;
+    vertical-align: bottom;
+    padding-bottom: 2px;
+  }
+
+  tr.group-header td {
+    height: 22px;
+    background: transparent;
+    vertical-align: bottom;
+    padding-bottom: 2px;
+  }
+
+  .group-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    padding-left: 4px;
+    text-align: left;
+    position: sticky;
+    left: 0;
+  }
+
+  .group-label.push { color: var(--push-tag); }
+  .group-label.pull { color: var(--pull-tag); }
+
+  td.cell {
+    min-width: 74px;
+    height: 36px;
+    background: var(--tile);
+    border-radius: 10px;
+    position: relative;
+    transition: background 0.14s ease;
+    cursor: pointer;
+  }
+
+  td.cell:hover {
+    background: var(--tile-hover);
+  }
+
+  td.cell.deload-col {
+    background: var(--deload-bg);
+  }
+
+  td.cell.logged {
+    background: var(--logged-bg);
+  }
+
+  .cell-display {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .w-val {
+    color: var(--weight-pred);
+    font-weight: 500;
+  }
+
+  .sep-val {
+    color: var(--sep-color);
+    font-size: 10.5px;
+  }
+
+  .r-val {
+    color: var(--rep-pred);
+    font-weight: 600;
+  }
+
+  td.cell.logged .w-val {
+    color: var(--logged-weight);
+    font-weight: 700;
+  }
+
+  td.cell.logged .r-val {
+    color: var(--logged-rep);
+    font-weight: 700;
+  }
+
+  td.cell.deload-col .w-val {
+    color: var(--deload-weight);
+  }
+
+  td.cell.deload-col .r-val {
+    color: var(--deload-rep);
+  }
+
+  td.cell input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: #1e2433;
+    border: none;
+    border-radius: 10px;
+    outline: none;
+    text-align: center;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+    padding: 4px;
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  td.cell.editing input {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  td.cell.editing .cell-display {
+    opacity: 0;
+  }
+
+  /* Minimalist Sync Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 10, 0.78);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: #141821;
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 440px;
+    width: 100%;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+
+  .modal h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .modal p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+
+  .field {
+    margin-bottom: 12px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .field input {
+    width: 100%;
+    background: #0d1016;
+    border: 1px solid #262c3d;
+    border-radius: 8px;
+    padding: 8px 10px;
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    outline: none;
+  }
+
+  .field input:focus {
+    border-color: var(--accent);
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .footer-note {
+    max-width: 1640px;
+    margin: 12px auto 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  @media (max-width: 768px) {
+    body { padding: 10px; }
+    table { border-spacing: 4px 4px; }
+    th.ex-col, td.ex-col {
+      min-width: 145px;
+      max-width: 145px;
+      padding: 0 9px;
+    }
+    .tier-badge { display: none; }
+    td.cell { min-width: 68px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title-block">
+    <h1>16 × 16 HIT Progression Matrix</h1>
+    <p>Tap any tile to log actuals (e.g. <code>65x6</code> or <code>65x5</code>) — future weeks recalculate &amp; sync automatically.</p>
+  </div>
+  <div class="controls">
+    <button id="syncBtn" class="btn" onclick="openSyncModal()">
+      <span class="sync-dot"></span>
+      <span id="syncLabel">Cloud Sync: Off</span>
+    </button>
+    <button id="deloadToggle" class="btn active" onclick="toggleDeload()">Wk 11 Deload: ON</button>
+    <button class="btn" onclick="exportBackup()">Export</button>
+    <button class="btn" onclick="importBackup()">Import</button>
+    <button class="btn btn-danger" onclick="resetAll()">Reset</button>
+  </div>
+</div>
+
+<div class="legend">
+  <div class="legend-item"><span class="swatch logged"></span>Logged Actual (Anchor)</div>
+  <div class="legend-item"><span class="swatch pred"></span>Auto-Predicted Target</div>
+  <div class="legend-item"><span class="swatch deload"></span>Week 11 Deload (~80%)</div>
+  <div class="legend-item">Colors: <strong style="color:var(--weight-color)">Weight</strong> × <strong style="color:var(--rep-color)">Reps</strong> &bull; Clear a tile to revert to prediction</div>
+</div>
+
+<div class="table-wrapper">
+  <table id="gridTable">
+    <thead>
+      <tr id="headerRow">
+        <th class="ex-col">Exercise (2×6 HIT)</th>
+      </tr>
+    </thead>
+    <tbody id="gridBody"></tbody>
+  </table>
+</div>
+
+<div class="footer-note">
+  <span>Tiers: [80kg] +2.5kg/wk &bull; [40kg] 6&rarr;8 reps then +2.5kg/2wks &bull; [20kg] 6&rarr;8&rarr;10 reps then +2.5kg/3wks &bull; [BW/Abs] +1–2 reps/wk</span>
+  <span>This is for informational purposes only. For medical advice or diagnosis, consult a professional. AI responses may include mistakes.</span>
+</div>
+
+<!-- JSONBin Cloud Sync Modal -->
+<div id="syncModal" class="modal-backdrop" onclick="if(event.target===this)closeSyncModal()">
+  <div class="modal">
+    <h2>Live Cloud Sync (JSONBin.io)</h2>
+    <p>Paste your free <strong>JSONBin Master Key</strong> once. Leaving <strong>Bin ID</strong> blank on your first device will auto-create a private cloud bin—then copy that Bin ID onto your second device so both stay synced live.</p>
+    <div class="field">
+      <label>JSONBin X-Master-Key</label>
+      <input type="password" id="apiKeyInput" placeholder="$2a$10$...">
+    </div>
+    <div class="field">
+      <label>Bin ID (Auto-created if empty)</label>
+      <input type="text" id="binIdInput" placeholder="e.g. 675d8a12e41b4d34e4...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="pullFromCloud()">Pull Now</button>
+      <button class="btn" onclick="closeSyncModal()">Cancel</button>
+      <button class="btn active" onclick="saveSyncConfig()">Save &amp; Sync</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="importFile" accept=".json" style="display:none" onchange="handleFileImport(event)">
+
+<script>
+  const WEEKS = 16;
+  const STORAGE_KEY = 'hit_matrix_16x16_v3';
+  const SYNC_CFG_KEY = 'hit_matrix_sync_cfg_v1';
+
+  const ROWS = [
+    { type: 'group', label: 'PUSH DAYS (MON / THU)', cls: 'push' },
+    { id: 'incline_bench', name: 'Incline Bar Bench', tier: '80kg', mode: 'w80', defaultW: 60, defaultR: 6 },
+    { id: 'db_shoulder', name: 'DB Shoulder Press', tier: '40kg', mode: 'w40', defaultW: 35, defaultR: 6 },
+    { id: 'pec_deck', name: 'Pec Deck', tier: '20kg', mode: 'w20', defaultW: 20, defaultR: 6 },
+    { type: 'gap-small' },
+    { id: 'lat_raise', name: 'Lateral Raise', tier: '20kg', mode: 'w20', defaultW: 16, defaultR: 6 },
+    { type: 'gap-small' },
+    { id: 'jm_press', name: 'JM Press', tier: '40kg', mode: 'w40', defaultW: 35, defaultR: 6 },
+    { type: 'gap-small' },
+    { id: 'serratus_punch', name: 'Serratus Punch', tier: 'misc', mode: 'repOnly', defaultW: 15, defaultR: 10 },
+    { id: 'cable_crunch', name: 'Cable Crunch', tier: 'abs', mode: 'w20', defaultW: 30, defaultR: 8 },
+    { id: 'neck_curl', name: 'Neck Curl', tier: 'neck', mode: 'repOnly', defaultW: 10, defaultR: 12 },
+
+    { type: 'gap-major', label: 'PULL DAYS (TUE / FRI)', cls: 'pull' },
+
+    { id: 'rdl', name: 'Romanian Deadlift', tier: '80kg', mode: 'w80', defaultW: 80, defaultR: 6 },
+    { id: 'lat_pulldown', name: 'Lat Pulldown', tier: '80kg', mode: 'w80', defaultW: 65, defaultR: 6 },
+    { id: 'face_pull', name: 'Face Pull', tier: '20kg', mode: 'w20', defaultW: 20, defaultR: 6 },
+    { type: 'gap-small' },
+    { id: 'rear_fly', name: 'Rear Delt Fly', tier: '20kg', mode: 'w20', defaultW: 16, defaultR: 6 },
+    { type: 'gap-small' },
+    { id: 'bar_curl', name: 'Barbell Curl', tier: '40kg', mode: 'w40', defaultW: 35, defaultR: 6 },
+    { type: 'gap-small' },
+    { id: 'db_pullover', name: 'DB Pullover', tier: '20kg', mode: 'w20', defaultW: 20, defaultR: 6 },
+    { id: 'rev_crunch', name: 'Reverse Crunch', tier: 'abs', mode: 'bw', defaultW: 0, defaultR: 10 },
+    { id: 'neck_ext', name: 'Neck Extension', tier: 'neck', mode: 'repOnly', defaultW: 10, defaultR: 12 }
+  ];
+
+  let state = {
+    deloadEnabled: true,
+    updatedAt: 0,
+    logs: {}
+  };
+
+  let syncCfg = {
+    apiKey: '',
+    binId: ''
+  };
+
+  function setSyncStatus(status, label) {
+    const btn = document.getElementById('syncBtn');
+    const lbl = document.getElementById('syncLabel');
+    btn.classList.remove('sync-ok', 'sync-err');
+    if (status === 'ok') btn.classList.add('sync-ok');
+    if (status === 'err') btn.classList.add('sync-err');
+    lbl.textContent = label;
+  }
+
+  function loadLocal() {
+    try {
+      const cfgRaw = localStorage.getItem(SYNC_CFG_KEY);
+      if (cfgRaw) syncCfg = JSON.parse(cfgRaw);
+    } catch (e) {}
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('hit_matrix_16x16_v2') || localStorage.getItem('hit_matrix_16x16_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          state.deloadEnabled = parsed.deloadEnabled !== undefined ? parsed.deloadEnabled : true;
+          state.updatedAt = parsed.updatedAt || 0;
+          state.logs = parsed.logs || {};
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveLocal() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {}
+  }
+
+  function saveCfgLocal() {
+    try {
+      localStorage.setItem(SYNC_CFG_KEY, JSON.stringify(syncCfg));
+    } catch (e) {}
+  }
+
+  async function pushToCloud() {
+    if (!syncCfg.apiKey) return;
+    setSyncStatus('pending', 'Syncing...');
+    try {
+      if (!syncCfg.binId) {
+        const res = await fetch('https://api.jsonbin.io/v3/b', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Master-Key': syncCfg.apiKey,
+            'X-Bin-Name': 'HIT-16x16-Matrix',
+            'X-Bin-Private': 'true'
+          },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error('Create failed');
+        const data = await res.json();
+        syncCfg.binId = data.metadata.id;
+        saveCfgLocal();
+        document.getElementById('binIdInput').value = syncCfg.binId;
+        setSyncStatus('ok', 'Synced');
+      } else {
+        const res = await fetch(`https://api.jsonbin.io/v3/b/${syncCfg.binId}`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Master-Key': syncCfg.apiKey
+          },
+          body: JSON.stringify(state)
+        });
+        if (!res.ok) throw new Error('Update failed');
+        setSyncStatus('ok', 'Synced');
+      }
+    } catch (err) {
+      setSyncStatus('err', 'Sync Error');
+    }
+  }
+
+  async function pullFromCloud(silent = false) {
+    if (!syncCfg.apiKey || !syncCfg.binId) return;
+    if (!silent) setSyncStatus('pending', 'Pulling...');
+    try {
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${syncCfg.binId}/latest`, {
+        headers: {
+          'X-Master-Key': syncCfg.apiKey
+        }
+      });
+      if (!res.ok) throw new Error('Fetch failed');
+      const data = await res.json();
+      const remote = data.record;
+      if (remote && typeof remote === 'object' && remote.logs) {
+        if ((remote.updatedAt || 0) >= (state.updatedAt || 0)) {
+          state = {
+            deloadEnabled: remote.deloadEnabled !== undefined ? remote.deloadEnabled : true,
+            updatedAt: remote.updatedAt || Date.now(),
+            logs: remote.logs || {}
+          };
+          saveLocal();
+          renderTable();
+        } else {
+          await pushToCloud();
+        }
+      }
+      setSyncStatus('ok', 'Synced');
+    } catch (err) {
+      setSyncStatus('err', 'Sync Error');
+    }
+  }
+
+  function commitChange() {
+    state.updatedAt = Date.now();
+    saveLocal();
+    renderTable();
+    if (syncCfg.apiKey) {
+      pushToCloud();
+    }
+  }
+
+  function openSyncModal() {
+    document.getElementById('apiKeyInput').value = syncCfg.apiKey || '';
+    document.getElementById('binIdInput').value = syncCfg.binId || '';
+    document.getElementById('syncModal').classList.add('open');
+  }
+
+  function closeSyncModal() {
+    document.getElementById('syncModal').classList.remove('open');
+  }
+
+  async function saveSyncConfig() {
+    syncCfg.apiKey = document.getElementById('apiKeyInput').value.trim();
+    syncCfg.binId = document.getElementById('binIdInput').value.trim();
+    saveCfgLocal();
+    closeSyncModal();
+    if (!syncCfg.apiKey) {
+      setSyncStatus('off', 'Cloud Sync: Off');
+      return;
+    }
+    if (syncCfg.binId) {
+      await pullFromCloud();
+    } else {
+      await pushToCloud();
+    }
+  }
+
+  function parseEntry(str, fallbackW, fallbackR) {
+    if (!str || !str.trim()) return null;
+    const clean = str.trim().toLowerCase().replace(/\s+/g, '');
+    const m = clean.match(/^(\d+(?:\.\d+)?)[x*\/](\d+)/);
+    if (m) {
+      return { w: parseFloat(m[1]), r: parseInt(m[2], 10) };
+    }
+    const bwMatch = clean.match(/^(?:bw)?[x*\/]?(\d+)$/);
+    if (bwMatch && fallbackW === 0) {
+      return { w: 0, r: parseInt(bwMatch[1], 10) };
+    }
+    const numOnly = clean.match(/^(\d+(?:\.\d+)?)$/);
+    if (numOnly) {
+      return { w: parseFloat(numOnly[1]), r: fallbackR };
+    }
+    return null;
+  }
+
+  function formatNumber(n) {
+    return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+  }
+
+  function formatRawText(w, r, mode) {
+    if (mode === 'bw' && w === 0) return `BWx${r}`;
+    return `${formatNumber(w)}x${r}`;
+  }
+
+  function buildDisplayHTML(rawStr, fallbackW, fallbackR, mode) {
+    const parsed = parseEntry(rawStr, fallbackW, fallbackR);
+    if (parsed) {
+      const wLabel = (mode === 'bw' && parsed.w === 0) ? 'BW' : formatNumber(parsed.w);
+      const extraMatch = rawStr.trim().match(/^\d+(?:\.\d+)?\s*[x*\/]\s*\d+(.*)$/i);
+      const suffix = extraMatch && extraMatch[1] ? extraMatch[1].trim() : '';
+      return `<span class="w-val">${wLabel}</span><span class="sep-val">×</span><span class="r-val">${parsed.r}${suffix}</span>`;
+    }
+    if (/^bw\s*[x*\/]\s*\d+/i.test(rawStr.trim())) {
+      const m = rawStr.trim().match(/^bw\s*[x*\/]\s*(\d+.*)$/i);
+      return `<span class="w-val">BW</span><span class="sep-val">×</span><span class="r-val">${m[1]}</span>`;
+    }
+    return `<span class="w-val">${rawStr}</span>`;
+  }
+
+  function stepProgression(w, r, mode) {
+    if (mode === 'w80') {
+      if (r >= 6) return { w: w + 2.5, r: 6 };
+      return { w: w, r: 6 };
+    }
+    if (mode === 'w40') {
+      if (r < 6) return { w: w, r: 6 };
+      if (r < 8) return { w: w, r: 8 };
+      return { w: w + 2.5, r: 6 };
+    }
+    if (mode === 'w20') {
+      if (r < 6) return { w: w, r: 6 };
+      if (r < 8) return { w: w, r: 8 };
+      if (r < 10) return { w: w, r: 10 };
+      return { w: w + 2.5, r: 6 };
+    }
+    if (mode === 'repOnly') {
+      if (r < 15) return { w: w, r: r + 1 };
+      return { w: w + 2.5, r: 10 };
+    }
+    if (mode === 'bw') {
+      return { w: w, r: r + 1 };
+    }
+    return { w, r };
+  }
+
+  function computeRowPredictions(ex) {
+    const exLogs = state.logs[ex.id] || {};
+    const cells = new Array(WEEKS);
+
+    let currW = ex.defaultW;
+    let currR = ex.defaultR;
+
+    for (let wk = 0; wk < WEEKS; wk++) {
+      const isDeload = state.deloadEnabled && wk === 10;
+      const rawLog = exLogs[wk];
+
+      if (rawLog && rawLog.trim() !== '') {
+        cells[wk] = {
+          rawText: rawLog.trim(),
+          html: buildDisplayHTML(rawLog.trim(), currW, currR, ex.mode),
+          isLogged: true,
+          isDeload
+        };
+        const parsed = parseEntry(rawLog, currW, currR);
+        if (parsed && !isDeload) {
+          const next = stepProgression(parsed.w, parsed.r, ex.mode);
+          currW = next.w;
+          currR = next.r;
+        }
+      } else {
+        if (isDeload) {
+          const deloadW = ex.mode === 'bw' && currW === 0
+            ? 0
+            : Math.round((currW * 0.8) / 2.5) * 2.5;
+          const raw = formatRawText(deloadW, currR, ex.mode);
+          cells[wk] = {
+            rawText: raw,
+            html: buildDisplayHTML(raw, deloadW, currR, ex.mode),
+            isLogged: false,
+            isDeload: true
+          };
+        } else {
+          const raw = formatRawText(currW, currR, ex.mode);
+          cells[wk] = {
+            rawText: raw,
+            html: buildDisplayHTML(raw, currW, currR, ex.mode),
+            isLogged: false,
+            isDeload: false
+          };
+          const next = stepProgression(currW, currR, ex.mode);
+          currW = next.w;
+          currR = next.r;
+        }
+      }
+    }
+    return cells;
+  }
+
+  function renderTable() {
+    const headerRow = document.getElementById('headerRow');
+    headerRow.innerHTML = '<th class="ex-col">Exercise (2×6 HIT)</th>';
+    for (let wk = 0; wk < WEEKS; wk++) {
+      const th = document.createElement('th');
+      const isDeload = state.deloadEnabled && wk === 10;
+      th.textContent = isDeload ? `Wk ${wk + 1} (DL)` : `Wk ${wk + 1}`;
+      if (isDeload) th.classList.add('deload-col');
+      headerRow.appendChild(th);
+    }
+
+    const tbody = document.getElementById('gridBody');
+    tbody.innerHTML = '';
+
+    ROWS.forEach(row => {
+      if (row.type === 'group') {
+        const tr = document.createElement('tr');
+        tr.className = 'group-header';
+        const td = document.createElement('td');
+        td.colSpan = WEEKS + 1;
+        td.innerHTML = `<div class="group-label ${row.cls}">${row.label}</div>`;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      if (row.type === 'gap-small') {
+        const tr = document.createElement('tr');
+        tr.className = 'gap-small';
+        const td = document.createElement('td');
+        td.colSpan = WEEKS + 1;
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      if (row.type === 'gap-major') {
+        const tr = document.createElement('tr');
+        tr.className = 'gap-major';
+        const td = document.createElement('td');
+        td.colSpan = WEEKS + 1;
+        if (row.label) {
+          td.innerHTML = `<div class="group-label ${row.cls}">${row.label}</div>`;
+        }
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      const tr = document.createElement('tr');
+      const nameTd = document.createElement('td');
+      nameTd.className = 'ex-col';
+      nameTd.innerHTML = `<div class="ex-name"><span>${row.name}</span><span class="tier-badge">${row.tier}</span></div>`;
+      tr.appendChild(nameTd);
+
+      const predictions = computeRowPredictions(row);
+
+      predictions.forEach((cellData, wk) => {
+        const td = document.createElement('td');
+        td.className = 'cell';
+        if (cellData.isDeload) td.classList.add('deload-col');
+        if (cellData.isLogged) td.classList.add('logged');
+
+        const display = document.createElement('div');
+        display.className = 'cell-display';
+        display.innerHTML = cellData.html;
+
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = cellData.rawText;
+        input.setAttribute('aria-label', `${row.name} Week ${wk + 1}`);
+
+        function startEditing() {
+          td.classList.add('editing');
+          input.value = cellData.rawText;
+          input.focus();
+          input.select();
+        }
+
+        td.addEventListener('click', function() {
+          if (!td.classList.contains('editing')) {
+            startEditing();
+          }
+        });
+
+        input.addEventListener('input', function() {
+          this.dataset.edited = 'true';
+        });
+
+        input.addEventListener('blur', function() {
+          td.classList.remove('editing');
+          const val = this.value.trim();
+          if (!state.logs[row.id]) state.logs[row.id] = {};
+          const wasLogged = cellData.isLogged;
+          if (val === '' || (!wasLogged && val === cellData.rawText && !this.dataset.edited)) {
+            if (wasLogged || val === '') {
+              delete state.logs[row.id][wk];
+              commitChange();
+            }
+          } else if (val !== cellData.rawText || !wasLogged) {
+            state.logs[row.id][wk] = val;
+            commitChange();
+          }
+        });
+
+        input.addEventListener('keydown', function(e) {
+          if (e.key === 'Enter') {
+            this.dataset.edited = 'true';
+            this.blur();
+          } else if (e.key === 'Escape') {
+            this.dataset.edited = '';
+            this.value = cellData.rawText;
+            this.blur();
+          }
+        });
+
+        td.appendChild(display);
+        td.appendChild(input);
+        tr.appendChild(td);
+      });
+
+      tbody.appendChild(tr);
+    });
+
+    const deloadBtn = document.getElementById('deloadToggle');
+    deloadBtn.textContent = state.deloadEnabled ? 'Wk 11 Deload: ON' : 'Wk 11 Deload: OFF';
+    deloadBtn.classList.toggle('active', state.deloadEnabled);
+  }
+
+  function toggleDeload() {
+    state.deloadEnabled = !state.deloadEnabled;
+    commitChange();
+  }
+
+  function resetAll() {
+    if (confirm('Clear all logged sets and reset the 16x16 grid to default predictions?')) {
+      state.logs = {};
+      commitChange();
+    }
+  }
+
+  function exportBackup() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hit-16x16-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importBackup() {
+    document.getElementById('importFile').click();
+  }
+
+  function handleFileImport(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (parsed && parsed.logs) {
+          state = parsed;
+          commitChange();
+        }
+      } catch (err) {
+        alert('Invalid backup file.');
+      }
+    };
+    reader.readAsText(file);
+    event.target.value = '';
+  }
+
+  // Initial boot + automatic background pull on page focus
+  loadLocal();
+  renderTable();
+  if (syncCfg.apiKey && syncCfg.binId) {
+    pullFromCloud(true);
+  }
+  window.addEventListener('focus', () => {
+    if (syncCfg.apiKey && syncCfg.binId) {
+      pullFromCloud(true);
+    }
+  });
+</script>
+</body>
+</html>
