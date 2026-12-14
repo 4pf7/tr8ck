@@ -6,29 +6,29 @@
 <title>16x16 HIT Progression Matrix</title>
 <style>
   :root {
-    /* True OLED / Real Dark Palette */
+    /* True OLED / Real Dark Palette with Slightly Lighter Tiles */
     --bg: #080808;
-    --tile: #141414;
-    --tile-hover: #1e1e1e;
-    --tile-header: #101010;
-    --input-bg: #1c1c1c;
-    --text: rgba(255, 255, 255, 0.90);
-    --text-muted: rgba(255, 255, 255, 0.45);
-    --text-dim: rgba(255, 255, 255, 0.25);
+    --tile: #1a1a1a;
+    --tile-hover: #242424;
+    --tile-header: #131313;
+    --input-bg: #222222;
+    --text: rgba(255, 255, 255, 0.92);
+    --text-muted: rgba(255, 255, 255, 0.48);
+    --text-dim: rgba(255, 255, 255, 0.28);
 
     /* Two-tone Weight (Center) vs Reps (Top-Right Badge) */
     --weight-color: #ffffff;
-    --weight-pred: rgba(255, 255, 255, 0.78);
+    --weight-pred: rgba(255, 255, 255, 0.84);
     --rep-color: #69a8df;
     --rep-pred: #5a94c7;
 
     /* Accent & States */
     --accent: #529cca;
     --accent-soft: rgba(82, 156, 202, 0.16);
-    --logged-bg: #11221a;
+    --logged-bg: #14291f;
     --logged-weight: #7ee2a8;
     --logged-rep: #4dab77;
-    --deload-bg: #1e1910;
+    --deload-bg: #241e13;
     --deload-weight: #e5be70;
     --deload-rep: #c99b42;
     --push-tag: #78a9d6;
@@ -84,7 +84,7 @@
   .btn {
     background: var(--tile);
     color: var(--text);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.06);
     padding: 7px 12px;
     border-radius: 9px;
     font-size: 12px;
@@ -157,7 +157,7 @@
   }
 
   .swatch.logged { background: var(--logged-bg); }
-  .swatch.pred { background: var(--tile); border: 1px solid rgba(255,255,255,0.06); }
+  .swatch.pred { background: var(--tile); border: 1px solid rgba(255,255,255,0.08); }
   .swatch.deload { background: var(--deload-bg); }
 
   .table-wrapper {
@@ -198,7 +198,7 @@
 
   thead th.deload-col {
     color: var(--deload-rep);
-    background: #17130c;
+    background: #1a160e;
   }
 
   /* Sticky Exercise Meta Block (Name + Start Weight + Freq) */
@@ -276,7 +276,7 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11.5px;
     color: var(--text-muted);
-    background: rgba(255, 255, 255, 0.03);
+    background: rgba(255, 255, 255, 0.04);
     padding: 0 2px;
   }
 
@@ -304,15 +304,26 @@
     padding-bottom: 2px;
   }
 
+  /* Sticky Left Cell for Group Headers (PUSH DAYS / PULL DAYS) */
+  td.sticky-group-cell {
+    position: sticky;
+    left: 0;
+    z-index: 11;
+    background: var(--bg);
+    width: 256px;
+    min-width: 256px;
+    max-width: 256px;
+    text-align: left;
+    padding-left: 4px;
+    box-shadow: 8px 0 14px rgba(8, 8, 8, 0.92);
+  }
+
   .group-label {
     font-size: 10px;
     font-weight: 700;
     letter-spacing: 0.09em;
     text-transform: uppercase;
-    padding-left: 4px;
-    text-align: left;
-    position: sticky;
-    left: 0;
+    white-space: nowrap;
   }
 
   .group-label.push { color: var(--push-tag); }
@@ -355,13 +366,13 @@
     user-select: none;
   }
 
-  /* Centered Weight Number */
+  /* True Centered & Slightly Larger Weight Number */
   .w-val {
     color: var(--weight-pred);
-    font-size: 13px;
+    font-size: 14.5px;
     font-weight: 600;
+    line-height: 1;
     letter-spacing: -0.02em;
-    transform: translateY(3px);
   }
 
   /* Top-Right Corner Reps Badge ("x6") */
@@ -405,7 +416,7 @@
     outline: none;
     text-align: center;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 600;
     color: #ffffff;
     padding: 2px;
@@ -440,7 +451,7 @@
   }
 
   .modal {
-    background: #141414;
+    background: #181818;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
     padding: 20px;
@@ -478,7 +489,7 @@
 
   .field input {
     width: 100%;
-    background: #0c0c0c;
+    background: #0e0e0e;
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 8px;
     padding: 8px 10px;
@@ -513,11 +524,14 @@
   @media (max-width: 768px) {
     body { padding: 10px; }
     table { border-spacing: 4px 4px; }
-    th.ex-col, td.ex-col {
+    th.ex-col, td.ex-col, td.sticky-group-cell {
       width: 205px;
       min-width: 205px;
       max-width: 205px;
       padding: 0 6px;
+    }
+    td.sticky-group-cell {
+      padding-left: 4px;
     }
     .ex-header-grid, .ex-meta-grid {
       grid-template-columns: 1fr 38px 32px;
@@ -537,7 +551,7 @@
       height: 48px;
       border-radius: 11px;
     }
-    .w-val { font-size: 12px; }
+    .w-val { font-size: 13.5px; }
     .r-badge { font-size: 9px; top: 3px; right: 4px; }
   }
 </style>
@@ -607,7 +621,7 @@
 
 <script>
   const WEEKS = 16;
-  const STORAGE_KEY = 'hit_matrix_16x16_v5';
+  const STORAGE_KEY = 'hit_matrix_16x16_v6';
   const SYNC_CFG_KEY = 'hit_matrix_sync_cfg_v1';
 
   const DEFAULT_ROWS = [
@@ -679,8 +693,8 @@
 
     try {
       const saved = localStorage.getItem(STORAGE_KEY) ||
-                    localStorage.getItem('hit_matrix_16x16_v4') ||
-                    localStorage.getItem('hit_matrix_16x16_v3');
+                    localStorage.getItem('hit_matrix_16x16_v5') ||
+                    localStorage.getItem('hit_matrix_16x16_v4');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (parsed && typeof parsed === 'object') {
@@ -927,6 +941,19 @@
     return cells;
   }
 
+  function buildStickyLabelRow(tr, labelText, cls) {
+    const stickyTd = document.createElement('td');
+    stickyTd.className = 'sticky-group-cell';
+    if (labelText) {
+      stickyTd.innerHTML = `<div class="group-label ${cls}">${labelText}</div>`;
+    }
+    tr.appendChild(stickyTd);
+
+    const restTd = document.createElement('td');
+    restTd.colSpan = WEEKS;
+    tr.appendChild(restTd);
+  }
+
   function renderTable() {
     const headerRow = document.getElementById('headerRow');
     headerRow.innerHTML = `
@@ -954,10 +981,7 @@
       if (row.type === 'group') {
         const tr = document.createElement('tr');
         tr.className = 'group-header';
-        const td = document.createElement('td');
-        td.colSpan = WEEKS + 1;
-        td.innerHTML = `<div class="group-label ${row.cls}">${row.label}</div>`;
-        tr.appendChild(td);
+        buildStickyLabelRow(tr, row.label, row.cls);
         tbody.appendChild(tr);
         return;
       }
@@ -975,12 +999,7 @@
       if (row.type === 'gap-major') {
         const tr = document.createElement('tr');
         tr.className = 'gap-major';
-        const td = document.createElement('td');
-        td.colSpan = WEEKS + 1;
-        if (row.label) {
-          td.innerHTML = `<div class="group-label ${row.cls}">${row.label}</div>`;
-        }
-        tr.appendChild(td);
+        buildStickyLabelRow(tr, row.label, row.cls);
         tbody.appendChild(tr);
         return;
       }
