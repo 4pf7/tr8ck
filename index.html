@@ -20,7 +20,7 @@
 
     /* Two-tone Weight (Center) vs Reps (Top-Right Badge) */
     --weight-color: #ffffff;
-    --weight-pred: rgba(255, 255, 255, 0.84);
+    --weight-pred: rgba(255, 255, 255, 0.4);
     --rep-color: #69a8df;
     --rep-pred: #5a94c7;
 
@@ -649,6 +649,16 @@
   .d-stat[data-tone="blue"] { background: #112130; }
   .d-stat[data-tone="blue"] .lbl { color: var(--rep-pred); }
   .d-stat[data-tone="blue"] .val { color: var(--rep-color); }
+  .d-stat .lbl { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .m-trend {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 10.5px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap;
+    color: var(--text-muted);
+    text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, 0 0 5px #000;
+  }
+  .m-trend.up { color: #6ee7a0; }
+  .m-trend.down { color: #ff6b6b; }
+  .m-trend:empty { display: none; }
   .d-stat.maint { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .d-stat.maint:hover { filter: brightness(1.25); }
   .d-stat.maint:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -766,6 +776,29 @@
   .f-t .d-input { padding: 0 3px; }
   @media (max-width: 380px) { .d-avg { font-size: 14.5px; } .d-disp { min-width: 50px; padding: 0 5px; } }
   .d-more { margin-top: 10px; }
+
+  /* ----- Days / Weeks switch ----- */
+  .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  body[data-dmode="weeks"] .only-days, body[data-dmode="weeks"] #dailyList { display: none !important; }
+  body[data-dmode="days"] .only-weeks, body[data-dmode="days"] #weekList { display: none !important; }
+  body[data-dmode="weeks"] .d-grid { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr); }
+
+  /* ----- weekly rows ----- */
+  .w-row .d-date .dom { white-space: normal; font-size: 12px; line-height: 1.25; }
+  .w-row .d-date .wk { display: block; font-size: 10.5px; font-weight: 600; color: var(--text-muted); }
+  .w-row.cur .d-date .wk { color: var(--accent); }
+  .w-row.complete .d-date .wk { color: var(--logged-rep); }
+  .w-row.cur, .w-row.cur.complete { box-shadow: inset 0 0 0 1px rgba(82, 156, 202, 0.55); }
+  .w-row .d-date .sub { display: block; font-size: 9.5px; color: var(--text-dim); margin-top: 2px; white-space: nowrap; }
+  .w-metric { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; }
+  .w-sub { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 10.5px; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; min-height: 13px; }
+  .w-sub b { font-weight: 500; color: var(--m); }
+  .d-deltas { position: absolute; left: 100%; top: -6px; margin-left: 3px; display: flex; flex-direction: column; gap: 1px; }
+  .d-deltas .d-delta { position: static; margin: 0; }
+  .d-delta .k { font-size: 8px; font-weight: 600; opacity: 0.7; margin-right: 2px; }
+  .d-delta.zero { color: var(--text-muted); }
+  .w-row .d-disp .d-avg { text-shadow: 0 0 9px color-mix(in srgb, var(--m) 40%, transparent); }
+  @media (max-width: 380px) { .w-row .d-avg { font-size: 14px; } }
   .modal .err { color: #eb5757; font-size: 11.5px; min-height: 16px; margin-top: -4px; }
 
   .seg-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: #e5be70; margin-left: 7px; vertical-align: middle; }
@@ -784,13 +817,13 @@
     .d-stat .sub { margin-top: 4px; }
     body[data-view="daily"] .title-block.only-daily { display: none; } /* the active tab already says "Daily Log"; saves pinned height */
     .daily-top .legend-item { margin-right: 9px; }
-    #maintInput { font-size: 16px; }
+    #maintInput, #maintSince { font-size: 16px; }
   }
 </style>
 </head>
-<body data-view="hit">
+<body data-view="hit" data-dmode="days">
 <script>
-  try { if (localStorage.getItem('hit_active_view') === 'daily') document.body.dataset.view = 'daily'; } catch (e) {}
+  try { if (localStorage.getItem('hit_active_view') === 'daily') document.body.dataset.view = 'daily'; if (localStorage.getItem('daily_mode') === 'weeks') document.body.dataset.dmode = 'weeks'; } catch (e) {}
 </script>
 
 <div id="topComplex">
@@ -798,6 +831,10 @@
   <div class="seg-group" role="tablist" aria-label="View">
     <button class="seg" role="tab" data-view="hit" onclick="setView('hit')">HIT Matrix</button>
     <button class="seg" role="tab" data-view="daily" onclick="setView('daily')">Daily Log<span id="todayDot" class="seg-dot" title="Nothing logged today yet"></span></button>
+  </div>
+  <div class="seg-group only-daily" role="tablist" aria-label="Daily Log layout">
+    <button class="seg" role="tab" data-dmode="days" onclick="setDMode('days')">Days</button>
+    <button class="seg" role="tab" data-dmode="weeks" onclick="setDMode('weeks')">Weeks</button>
   </div>
 </div>
 
@@ -822,13 +859,21 @@
   </div>
 </div>
 <div class="daily-top only-daily">
-<div class="legend">
+<div class="legend only-days">
       <div class="legend-item"><strong>Big number</strong> = 7-day average</div>
       <div class="legend-item"><strong>Bar</strong> = days logged in that average</div>
       <div class="legend-item"><strong>Small number</strong> = change vs last week</div>
       <div class="legend-item"><strong>Green</strong> = good: less kcal, less kg, more °C</div>
       <div class="legend-item"><strong>Field</strong> = your entry</div>
+      <div class="legend-item"><strong>Maintenance %</strong> = vs the previous 28 days</div>
       <div class="legend-item"><strong>Green row</strong> = everything logged</div>
+    </div>
+<div class="legend only-weeks">
+      <div class="legend-item"><strong>Weeks</strong> run Mon&ndash;Sun</div>
+      <div class="legend-item"><strong>kcal</strong> = week total, avg per logged day below</div>
+      <div class="legend-item"><strong>kg</strong> = week avg, last weight below, small = first&rarr;last day</div>
+      <div class="legend-item"><strong>&deg;C</strong> = week avg, small = reading 1 / reading 2 vs last week</div>
+      <div class="legend-item"><strong>Maintenance %</strong> = vs the previous 28 days</div>
     </div>
 <div class="d-summary">
       <div class="d-stat" id="totalTile" data-tone="dim">
@@ -843,7 +888,7 @@
       </div>
       <div class="d-stat maint" id="maintTile" data-tone="dim" role="button" tabindex="0"
            onclick="openMaintModal()" onkeydown="if(event.key==='Enter')openMaintModal()">
-        <div class="lbl">Maintenance</div>
+        <div class="lbl">Maintenance<span class="m-trend" id="maintTrend"></span></div>
         <div class="val" id="sumMaint">–</div>
         <div class="sub" id="sumMaintSub"></div>
       </div>
@@ -884,7 +929,9 @@
 <div id="viewDaily" class="only-daily">
   <div class="daily-wrap">
     <div id="dailyList"></div>
-    <button class="btn d-more" onclick="showEarlierDays()">Show 30 earlier days</button>
+    <div id="weekList"></div>
+    <button class="btn d-more only-days" onclick="showEarlierDays()">Show 30 earlier days</button>
+    <button class="btn d-more only-weeks" onclick="showEarlierWeeks()">Show 12 earlier weeks</button>
   </div>
 </div>
 
@@ -893,6 +940,10 @@
   <div class="modal">
     <h2>Maintenance calories</h2>
     <p id="maintInfo"></p>
+    <div class="field">
+      <label>Estimate from date (optional)</label>
+      <input type="date" id="maintSince" style="color-scheme: dark">
+    </div>
     <div class="field">
       <label>Your daily maintenance (kcal)</label>
       <input type="text" id="maintInput" inputmode="numeric" autocomplete="off" placeholder="e.g. 2800"
@@ -1663,6 +1714,7 @@
     updateDailyAverages();
     updateDailySummary();
     updateTodayDot();
+    renderWeeks();
     clearTimeout(dailyPushTimer);
     dailyPushTimer = setTimeout(() => {
       if (syncCfg.apiKey) pushToCloud();
@@ -1772,6 +1824,7 @@
     updateDailyAverages();
     updateDailySummary();
     updateTodayDot();
+    renderWeeks();
   }
 
   /* ---- maintenance estimate + weekly totals ---- */
@@ -1781,27 +1834,37 @@
   const MAINT_MIN_WEIGHTS = 6;
   const MAINT_MIN_SPAN = 10;
 
-  function estimateMaintenance() {
+  function estimateMaintenance(endOffset) {
+    endOffset = endOffset || 0;   // 0 = the last 28 completed days; 28 = the 28 days before those
     const today = new Date();
     const entries = state.daily || {};
     let calSum = 0, calDays = 0;
     const pts = []; // [days relative to today (negative), weight]
-    for (let i = 1; i <= MAINT_WINDOW; i++) {
-      const e = entries[dKey(dOffset(today, -i))];
+    const since = state.dcfg && state.dcfg.since ? state.dcfg.since : '';
+    for (let i = 1 + endOffset; i <= MAINT_WINDOW + endOffset; i++) {
+      const dk = dKey(dOffset(today, -i));
+      if (since && dk < since) continue;   // optional: ignore everything before this date
+      const e = entries[dk];
       if (!e) continue;
       if (typeof e.c === 'number') { calSum += e.c; calDays++; }
       if (typeof e.w === 'number') pts.push([-i, e.w]);
     }
-    const info = { ok: false, calDays, wCount: pts.length };
-    if (calDays < MAINT_MIN_CAL_DAYS || pts.length < MAINT_MIN_WEIGHTS) return info;
     const xs = pts.map(q => q[0]);
-    if (Math.max(...xs) - Math.min(...xs) < MAINT_MIN_SPAN) return info;
-    const n = pts.length;
-    const mx = xs.reduce((a, b) => a + b, 0) / n;
-    const my = pts.reduce((a, q) => a + q[1], 0) / n;
-    let num = 0, den = 0;
-    pts.forEach(q => { num += (q[0] - mx) * (q[1] - my); den += (q[0] - mx) * (q[0] - mx); });
-    const slope = num / den; // kg per day, positive = gaining
+    const span = xs.length ? Math.max(...xs) - Math.min(...xs) : 0;
+    const info = { ok: false, calDays, wCount: pts.length, span };
+    if (calDays < MAINT_MIN_CAL_DAYS || pts.length < MAINT_MIN_WEIGHTS) return info;
+    if (span < MAINT_MIN_SPAN) return info;
+    // median of the slopes between every pair of weigh-ins: far less thrown off by a one-off drop or spike than a straight-line fit
+    const slopes = [];
+    for (let a = 0; a < pts.length; a++) {
+      for (let b = a + 1; b < pts.length; b++) {
+        const dx = pts[b][0] - pts[a][0];
+        if (dx !== 0) slopes.push((pts[b][1] - pts[a][1]) / dx);
+      }
+    }
+    slopes.sort((u, v) => u - v);
+    const mid = slopes.length >> 1;
+    const slope = slopes.length % 2 ? slopes[mid] : (slopes[mid - 1] + slopes[mid]) / 2; // kg per day, positive = gaining
     const value = Math.round((calSum / calDays - slope * KCAL_PER_KG) / 10) * 10;
     if (value < 800 || value > 6000) return info;
     info.ok = true; info.value = value; info.slopeWeek = slope * 7;
@@ -1832,6 +1895,19 @@
       maint ? (manual ? 'manual' : 'estimate') : 'tap to set';
     document.getElementById('maintTile').dataset.tone = maint ? 'blue' : 'dim';
 
+    // trend: this 28-day estimate vs the previous 28-day estimate (needs enough data in both)
+    const tEl = document.getElementById('maintTrend');
+    const prevEst = est.ok ? estimateMaintenance(MAINT_WINDOW) : null;
+    tEl.className = 'm-trend';
+    tEl.textContent = '';
+    tEl.title = '';
+    if (est.ok && prevEst && prevEst.ok) {
+      const pct = Math.round((est.value / prevEst.value - 1) * 100);
+      tEl.textContent = (pct > 0 ? '+' : pct < 0 ? '−' : '') + Math.abs(pct) + '%';
+      if (pct > 0) tEl.classList.add('up'); else if (pct < 0) tEl.classList.add('down');
+      tEl.title = 'Automatic estimate now (' + fmtInt(est.value) + ') vs the 28 days before (' + fmtInt(prevEst.value) + ')';
+    }
+
     const defTile = document.getElementById('defTile');
     if (maint && days) {
       const diff = maint * days - total; // positive = ate less than maintenance
@@ -1858,9 +1934,11 @@
         est.slopeWeek.toFixed(2) + ' kg/week). Enter your own number to override it.';
     } else {
       info.textContent = 'Not enough data for an estimate yet. It needs ' + MAINT_MIN_CAL_DAYS + '+ days of calories (you have ' +
-        est.calDays + ') and ' + MAINT_MIN_WEIGHTS + '+ weigh-ins (you have ' + est.wCount + ') spread over ' + MAINT_MIN_SPAN +
-        '+ days. If you already know your number, enter it here.';
+        est.calDays + ') and ' + MAINT_MIN_WEIGHTS + '+ weigh-ins (you have ' + est.wCount + ') covering ' + MAINT_MIN_SPAN +
+        '+ days (yours cover ' + est.span + '). If you already know your number, enter it here.';
     }
+    document.getElementById('maintSince').value = (state.dcfg && state.dcfg.since) || '';
+    if (state.dcfg && state.dcfg.since) info.textContent += ' Data before ' + state.dcfg.since + ' is ignored.';
     document.getElementById('maintInput').value = manual ? String(manual) : '';
     document.getElementById('maintInput').placeholder = est.ok ? String(est.value) : 'e.g. 2800';
     document.getElementById('maintErr').textContent = '';
@@ -1872,19 +1950,30 @@
 
   function saveMaint() {
     const t = document.getElementById('maintInput').value.trim();
-    if (t === '') { useEstimate(); return; }
-    const n = parseInt(t.replace(/[.,\s\u00a0]/g, ''), 10);
-    if (!(n >= 500 && n <= 8000)) {
-      document.getElementById('maintErr').textContent = 'Enter a number between 500 and 8000.';
+    const since = document.getElementById('maintSince').value || '';
+    let n = null;
+    if (t !== '') {
+      n = parseInt(t.replace(/[.,\s\u00a0]/g, ''), 10);
+      if (!(n >= 500 && n <= 8000)) {
+        document.getElementById('maintErr').textContent = 'Enter a number between 500 and 8000.';
+        return;
+      }
+    }
+    if (since && since > dKey(new Date())) {
+      document.getElementById('maintErr').textContent = 'Pick today or an earlier date.';
       return;
     }
-    state.dcfg = { maint: n };
+    const cfg = {};
+    if (n) cfg.maint = n;
+    if (since) cfg.since = since;
+    state.dcfg = cfg;
     dailyChanged();
     closeMaintModal();
   }
 
   function useEstimate() {
-    state.dcfg = {};
+    const since = document.getElementById('maintSince').value || '';
+    state.dcfg = since && since <= dKey(new Date()) ? { since } : {};
     dailyChanged();
     closeMaintModal();
   }
@@ -1894,6 +1983,148 @@
     if (!dot) return;
     const e = state.daily && state.daily[dKey(new Date())];
     dot.classList.toggle('on', !(e && Object.keys(e).length));
+  }
+
+  /* ================= Weekly view (Mon–Sun) ================= */
+  const WEEKS_KEY = 'daily_weeks_shown_v1';
+  let weeksShown = 12;
+  try { const n = parseInt(localStorage.getItem(WEEKS_KEY), 10); if (n >= 12) weeksShown = n; } catch (e) {}
+
+  function isoWeekNo(d) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    t.setUTCDate(t.getUTCDate() + 3 - ((t.getUTCDay() + 6) % 7));
+    const w1 = new Date(Date.UTC(t.getUTCFullYear(), 0, 4));
+    return 1 + Math.round(((t - w1) / 86400000 - 3 + ((w1.getUTCDay() + 6) % 7)) / 7);
+  }
+
+  function mondayOf(d) { return dOffset(d, -((d.getDay() + 6) % 7)); }
+
+  function weekStats(monday) {
+    const entries = state.daily || {};
+    const st = { cals: [], weights: [], temps: [], t1: [], t2: [], logged: 0, complete: true };
+    for (let i = 0; i < 7; i++) {
+      const e = entries[dKey(dOffset(monday, i))];
+      if (e && Object.keys(e).length) st.logged++;
+      if (e && typeof e.c === 'number') st.cals.push(e.c);
+      if (e && typeof e.w === 'number') st.weights.push(e.w);
+      const tv = dayValue(e, 't');
+      if (tv !== null) st.temps.push(tv);
+      if (e && typeof e.t === 'number') st.t1.push(e.t);
+      if (e && typeof e.t2 === 'number') st.t2.push(e.t2);
+      if (!(e && typeof e.c === 'number' && typeof e.w === 'number' && typeof e.t === 'number' && typeof e.t2 === 'number')) st.complete = false;
+    }
+    return st;
+  }
+
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+
+  function deltaNode(d, decimals, higherIsGood, unit, tag) {
+    const el = document.createElement('div');
+    el.className = 'd-delta';
+    const m = Math.pow(10, decimals);
+    const r = Math.round(d * m) / m;
+    if (tag) { const k = document.createElement('span'); k.className = 'k'; k.textContent = tag; el.appendChild(k); }
+    el.appendChild(document.createTextNode((r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(decimals)));
+    if (unit) { const u = document.createElement('span'); u.className = 'u'; u.textContent = unit; el.appendChild(u); }
+    el.classList.add(r === 0 ? 'zero' : ((r > 0) === higherIsGood ? 'good' : 'bad'));
+    return el;
+  }
+
+  function wMetric(cls, mainText, subHTML) {
+    const m = document.createElement('div');
+    m.className = 'w-metric ' + cls;
+    const disp = document.createElement('div');
+    disp.className = 'd-disp';
+    const v = document.createElement('div');
+    v.className = 'd-avg' + (mainText === '–' ? ' empty' : '');
+    v.textContent = mainText;
+    disp.appendChild(v);
+    m.appendChild(disp);
+    const sub = document.createElement('div');
+    sub.className = 'w-sub';
+    sub.innerHTML = subHTML || '';
+    m.appendChild(sub);
+    return { m, disp };
+  }
+
+  function renderWeeks() {
+    const list = document.getElementById('weekList');
+    if (!list) return;
+    list.innerHTML = '';
+    const thisMonday = mondayOf(new Date());
+
+    for (let i = 0; i < weeksShown; i++) {
+      const mon = dOffset(thisMonday, -7 * i);
+      const sun = dOffset(mon, 6);
+      const st = weekStats(mon);
+      const prev = weekStats(dOffset(mon, -7));
+
+      const row = document.createElement('div');
+      row.className = 'd-row d-grid w-row' + (i === 0 ? ' cur' : '') + (st.complete ? ' complete' : '');
+
+      const sameMonth = mon.getMonth() === sun.getMonth();
+      const range = sameMonth
+        ? mon.getDate() + '–' + sun.getDate() + ' ' + sun.toLocaleDateString('en-GB', { month: 'short' })
+        : mon.getDate() + ' ' + mon.toLocaleDateString('en-GB', { month: 'short' }) + '–' + sun.getDate() + ' ' + sun.toLocaleDateString('en-GB', { month: 'short' });
+      const dateEl = document.createElement('div');
+      dateEl.className = 'd-date';
+      dateEl.innerHTML = '<span class="wk">Wk ' + isoWeekNo(mon) + '</span><span class="dom">' + range + '</span>' +
+        '<span class="sub">' + (i === 0 ? 'this week' : st.logged + '/7 days') + '</span>';
+      row.appendChild(dateEl);
+
+      // calories: total + average per logged day
+      const c = st.cals.length ? { total: st.cals.reduce((x, y) => x + y, 0), avg: mean(st.cals) } : null;
+      const cm = wMetric('f-c', c ? fmtInt(c.total) : '–', c ? 'avg <b>' + fmtInt(c.avg) + '</b>' : '');
+      cm.m.title = c ? st.cals.length + ' of 7 days logged' : '';
+      row.appendChild(cm.m);
+
+      // weight: average, last weight, and change first → last day
+      let wText = '–', wSub = '', wDelta = null;
+      if (st.weights.length) {
+        wText = mean(st.weights).toFixed(1);
+        wSub = 'end <b>' + st.weights[st.weights.length - 1].toFixed(1) + '</b>';
+        if (st.weights.length > 1) wDelta = st.weights[st.weights.length - 1] - st.weights[0];
+      }
+      const wm = wMetric('f-w', wText, wSub);
+      if (wDelta !== null) {
+        wm.disp.appendChild(deltaNode(wDelta, 1, false, 'kg'));
+        wm.m.title = 'Change from the first to the last weigh-in this week';
+      }
+      row.appendChild(wm.m);
+
+      // temp: average of both readings; small = each reading vs last week's average of that reading
+      const tm = wMetric('f-t', st.temps.length ? mean(st.temps).toFixed(2) : '–', st.temps.length ? 'vs last wk' : '');
+      if (st.temps.length) {
+        const box = document.createElement('div');
+        box.className = 'd-deltas';
+        [['1', st.t1, prev.t1], ['2', st.t2, prev.t2]].forEach(([tag, cur, pv]) => {
+          if (cur.length && pv.length) box.appendChild(deltaNode(mean(cur) - mean(pv), 2, true, '', tag));
+        });
+        if (box.children.length) tm.disp.appendChild(box);
+        tm.m.title = 'Small numbers: reading 1 and reading 2, change in their weekly average vs the week before';
+      }
+      row.appendChild(tm.m);
+
+      list.appendChild(row);
+    }
+  }
+
+  function showEarlierWeeks() {
+    weeksShown += 12;
+    try { localStorage.setItem(WEEKS_KEY, String(weeksShown)); } catch (e) {}
+    renderWeeks();
+  }
+
+  function setDMode(mode) {
+    if (mode !== 'weeks') mode = 'days';
+    document.body.dataset.dmode = mode;
+    document.querySelectorAll('.seg[data-dmode]').forEach(b => {
+      const on = b.dataset.dmode === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    try { localStorage.setItem('daily_mode', mode); } catch (e) {}
+    if (mode === 'weeks') renderWeeks();
   }
 
   function showEarlierDays() {
@@ -1915,7 +2146,7 @@
   function setView(view) {
     if (view !== 'hit' && view !== 'daily') view = 'hit';
     document.body.dataset.view = view;
-    document.querySelectorAll('.seg').forEach(b => {
+    document.querySelectorAll('.seg[data-view]').forEach(b => {
       const on = b.dataset.view === view;
       b.classList.toggle('active', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
@@ -1928,6 +2159,7 @@
   renderTable();
   renderDaily();
   setView(document.body.dataset.view);
+  setDMode(document.body.dataset.dmode);
   if (syncCfg.apiKey && syncCfg.binId) {
     pullFromCloud(true);
   }
