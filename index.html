@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>16x16 HIT Progression Matrix</title>
+<title>Lifting &amp; Energy Log</title>
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./apple-touch-icon.png">
 <style>
@@ -518,9 +518,48 @@
     outline: none;
   }
 
-  .field input:focus {
+  .field input:focus, .field select:focus {
     border-color: var(--accent);
   }
+  .field select {
+    width: 100%; background: #0e0e0e; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+    padding: 8px 10px; color: var(--text); font-family: inherit; font-size: 13px; outline: none; color-scheme: dark;
+  }
+  .modal .note { font-size: 11px; color: var(--text-dim); margin: -6px 0 12px 0; line-height: 1.45; }
+  .modal .sect { margin-top: 16px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.07); }
+  .modal .sect p { margin-bottom: 8px; }
+
+  /* toast (typo guard / undo) */
+  .toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 80;
+    display: none; align-items: center; gap: 10px; max-width: calc(100vw - 24px);
+    background: #222; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 9px 10px 9px 13px;
+    font-size: 12px; line-height: 1.4; box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+  }
+  .toast.show { display: flex; }
+  .toast button {
+    background: rgba(255,255,255,0.08); border: none; color: var(--text); font: inherit; font-weight: 600;
+    padding: 6px 10px; border-radius: 8px; cursor: pointer; white-space: nowrap;
+  }
+  .toast button:hover { background: rgba(255,255,255,0.14); }
+  .d-input.warn { color: #f5cd50; }
+
+  /* ===== Trends ===== */
+  #viewTrends { max-width: 1400px; margin: 0 auto; }
+  .t-wrap { max-width: 760px; }
+  .t-range { margin: 0 0 12px 0; }
+  .t-card { background: var(--tile); border-radius: 17px; padding: 13px 14px 8px; margin-bottom: 10px; }
+  .t-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
+  .t-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .t-sub { font-size: 10.5px; color: var(--text-dim); margin-top: 2px; }
+  .t-read { text-align: right; white-space: nowrap; }
+  .t-val { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 17px; color: var(--text); font-variant-numeric: tabular-nums; }
+  .t-val small { font-size: 10.5px; color: var(--text-muted); margin-left: 3px; }
+  .t-date { display: block; font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
+  .t-plot svg { display: block; width: 100%; height: auto; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .t-cap { font-size: 10.5px; color: var(--text-dim); padding: 2px 0 6px; line-height: 1.5; }
+  .t-cap:empty { display: none; }
+  .t-empty { font-size: 11.5px; color: var(--text-dim); padding: 30px 0 34px; text-align: center; }
 
   .modal-actions {
     display: flex;
@@ -576,8 +615,10 @@
   }
 
   /* ===== View switch (HIT Matrix / Daily Log) ===== */
-  body[data-view="hit"] .only-daily,
-  body[data-view="daily"] .only-hit { display: none !important; }
+  body[data-view="hit"] .only-daily, body[data-view="hit"] .only-trends,
+  body[data-view="daily"] .only-hit, body[data-view="daily"] .only-trends,
+  body[data-view="trends"] .only-hit, body[data-view="trends"] .only-daily { display: none !important; }
+  body[data-view="trends"] .no-trends { display: none !important; }
 
   .view-bar {
     max-width: 1400px;
@@ -835,9 +876,9 @@
     .d-stat { padding: 9px 11px 9px; border-radius: 14px; }
     .d-stat .val { font-size: 18px; margin-top: 6px; }
     .d-stat .sub { margin-top: 4px; }
-    body[data-view="daily"] .title-block.only-daily { display: none; } /* the active tab already says "Daily Log"; saves pinned height */
+    body[data-view="daily"] .title-block.only-daily { display: none; } /* the active tab already says "Energy Log"; saves pinned height */
     .daily-top .legend-item { margin-right: 9px; }
-    #maintInput, #maintSince { font-size: 16px; }
+    #maintInput, #maintSince, #setDayStart, #setGoal, #setGoalW, #tokenInput, #gistIdInput { font-size: 16px; }
   }
 
   @media (max-width: 520px) {
@@ -857,34 +898,46 @@
     .w-sub { font-size: 10px; }
     .w-row .d-date .dom { font-size: 11.5px; }
     .daily-top .legend-item { white-space: normal; }
+    .view-bar .seg { padding: 8px 7px; font-size: 12px; }
+    .view-bar .seg[aria-label] { font-size: 14px; }
+  }
+  @media (max-width: 380px) {
+    .view-bar .seg { padding: 8px 4px; }
+    .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 6px; }
   }
 </style>
 </head>
 <body data-view="hit" data-dmode="days">
 <script>
-  try { if (localStorage.getItem('hit_active_view') === 'daily') document.body.dataset.view = 'daily'; if (localStorage.getItem('daily_mode') === 'weeks') document.body.dataset.dmode = 'weeks'; } catch (e) {}
+  try { { const v = localStorage.getItem('hit_active_view'); if (v === 'daily' || v === 'trends') document.body.dataset.view = v; } if (localStorage.getItem('daily_mode') === 'weeks') document.body.dataset.dmode = 'weeks'; } catch (e) {}
 </script>
 
 <div id="topComplex">
 <div class="view-bar">
   <div class="seg-group" role="tablist" aria-label="View">
-    <button class="seg" role="tab" data-view="hit" onclick="setView('hit')">HIT Matrix</button>
-    <button class="seg" role="tab" data-view="daily" onclick="setView('daily')">Daily Log<span id="todayDot" class="seg-dot" title="Nothing logged today yet"></span></button>
+    <button class="seg" role="tab" data-view="hit" onclick="setView('hit')">Lifting Log</button>
+    <button class="seg" role="tab" data-view="daily" onclick="setView('daily')">Energy Log<span id="todayDot" class="seg-dot" title="Nothing logged today yet"></span></button>
+    <button class="seg" role="tab" data-view="trends" onclick="setView('trends')">Trends</button>
   </div>
-  <div class="seg-group only-daily" role="tablist" aria-label="Daily Log layout">
+  <div class="seg-group only-daily" role="tablist" aria-label="Energy Log layout">
     <button class="seg" role="tab" data-dmode="days" onclick="setDMode('days')">Days</button>
     <button class="seg" role="tab" data-dmode="weeks" onclick="setDMode('weeks')">Weeks</button>
+    <button class="seg" onclick="openSettings()" aria-label="Energy Log settings" title="Settings: day start, goal, CSV">&#9881;</button>
   </div>
 </div>
 
 <div class="header">
   <div class="title-block only-hit">
-    <h1>16 × 16 HIT Progression Matrix</h1>
+    <h1>Lifting Log</h1>
     <p>Tap any square to log actuals (e.g. <code>65x6</code> or <code>65x5</code>) — future weeks recalculate &amp; sync automatically.</p>
   </div>
   <div class="title-block only-daily">
-    <h1>Daily Log</h1>
+    <h1>Energy Log</h1>
     <p>Log calories, weight and temp each day — the big numbers are your trailing 7-day averages.</p>
+  </div>
+  <div class="title-block only-trends">
+    <h1>Trends</h1>
+    <p>Weight, calories, maintenance, temp and steps over time. Touch or hover one chart and all of them show the same day.</p>
   </div>
   <div class="controls">
     <button id="syncBtn" class="btn" onclick="openSyncModal()">
@@ -894,7 +947,8 @@
     <button id="deloadToggle" class="btn active only-hit" onclick="toggleDeload()">Wk 11 Deload: ON</button>
     <button class="btn" onclick="exportBackup()">Export</button>
     <button class="btn" onclick="importBackup()">Import</button>
-    <button class="btn btn-danger" onclick="resetAll()">Reset</button>
+    <button class="btn btn-danger no-trends" onclick="resetAll()">Reset</button>
+
   </div>
 </div>
 <div class="daily-top only-daily">
@@ -902,7 +956,8 @@
       <div class="legend-item"><strong>Big number</strong> = 7-day average</div>
       <div class="legend-item"><strong>Bar</strong> = days logged in that average</div>
       <div class="legend-item"><strong>Small number</strong> = vs last week (&deg;C: avg rise 1st&rarr;2nd)</div>
-      <div class="legend-item"><strong>Green</strong> = good: less kcal, less kg, more steps, temp rising</div>
+      <div class="legend-item"><strong>Green</strong> = good: <span id="goodTxt">less kcal, less kg</span>, temp rising</div>
+      <div class="legend-item"><strong>Steps %</strong> = of 10,000; red 0 &rarr; green 10k &rarr; purple 20k+</div>
       <div class="legend-item"><strong>Field</strong> = your entry</div>
       <div class="legend-item"><strong>Maintenance %</strong> = vs the previous 28 days</div>
       <div class="legend-item"><strong>Green row</strong> = everything logged</div>
@@ -912,7 +967,7 @@
       <div class="legend-item"><strong>kcal</strong> = week total, avg per logged day below</div>
       <div class="legend-item"><strong>kg</strong> = week avg, last weight below, small = first&rarr;last day</div>
       <div class="legend-item"><strong>&deg;C</strong> = week avg of reading 1, small = avg rise to reading 2</div>
-      <div class="legend-item"><strong>steps</strong> = week avg per logged day, total below, small = vs last week</div>
+      <div class="legend-item"><strong>steps</strong> = week avg per logged day, total below, small = % of 10,000 (colour scale as daily)</div>
       <div class="legend-item"><strong>Maintenance %</strong> = vs the previous 28 days</div>
     </div>
 <div class="d-summary">
@@ -976,11 +1031,59 @@
   </div>
 </div>
 
+<!-- Trends view -->
+<div id="viewTrends" class="only-trends">
+  <div class="t-wrap">
+    <div class="seg-group t-range" role="tablist" aria-label="Range">
+      <button class="seg" role="tab" data-tw="4" onclick="setTrendRange(4)">4 wk</button>
+      <button class="seg" role="tab" data-tw="8" onclick="setTrendRange(8)">8 wk</button>
+      <button class="seg" role="tab" data-tw="12" onclick="setTrendRange(12)">12 wk</button>
+      <button class="seg" role="tab" data-tw="26" onclick="setTrendRange(26)">26 wk</button>
+    </div>
+    <div id="trendCharts"></div>
+  </div>
+</div>
+
+<!-- Energy settings modal -->
+<div id="setModal" class="modal-backdrop" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <h2>Energy Log settings</h2>
+    <p>These sync with the rest of your data.</p>
+    <div class="field">
+      <label>Day starts at</label>
+      <select id="setDayStart">
+        <option value="0">00:00 (midnight)</option><option value="1">01:00</option><option value="2">02:00</option>
+        <option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option>
+      </select>
+    </div>
+    <div class="note">Anything logged before this hour still counts as the previous day, so a late-night entry lands on the right row.</div>
+    <div class="field">
+      <label>Goal</label>
+      <select id="setGoal"><option value="lose">Lose weight</option><option value="maintain">Maintain</option><option value="gain">Gain weight</option></select>
+    </div>
+    <div class="note">Sets what is green and what is red: lose = less kcal and kg is green, gain = more is green, maintain = weight within ±0.2 kg.</div>
+    <div class="field">
+      <label>Goal weight (kg, optional)</label>
+      <input type="text" id="setGoalW" inputmode="decimal" autocomplete="off" placeholder="e.g. 80">
+    </div>
+    <p id="setEta" style="margin-bottom:0"></p>
+    <div class="err" id="setErr"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="exportCsv()">Export CSV</button>
+      <button class="btn" onclick="closeSettings()">Cancel</button>
+      <button class="btn active" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status"></div>
+
 <!-- Maintenance modal -->
 <div id="maintModal" class="modal-backdrop" onclick="if(event.target===this)closeMaintModal()">
   <div class="modal">
     <h2>Maintenance calories</h2>
     <p id="maintInfo"></p>
+    <p id="maintSteps"></p>
     <div class="field">
       <label>Estimate from date (optional)</label>
       <input type="date" id="maintSince" style="color-scheme: dark">
@@ -999,23 +1102,44 @@
   </div>
 </div>
 
-<!-- JSONBin Cloud Sync Modal -->
+<!-- Cloud Sync Modal -->
 <div id="syncModal" class="modal-backdrop" onclick="if(event.target===this)closeSyncModal()">
   <div class="modal">
-    <h2>Live Cloud Sync (JSONBin.io)</h2>
-    <p>Paste your free <strong>JSONBin Master Key</strong> once. Leaving <strong>Bin ID</strong> blank on your first device will auto-create a private cloud bin—then copy that Bin ID onto your second device so both stay synced automatically every 15 seconds.</p>
-    <div class="field">
-      <label>JSONBin X-Master-Key</label>
-      <input type="password" id="apiKeyInput" placeholder="$2a$10$...">
+    <h2>Cloud Sync</h2>
+    <div class="seg-group" style="margin-bottom:12px" role="tablist" aria-label="Provider">
+      <button class="seg" id="provGist" onclick="setProvider('gist')">GitHub Gist</button>
+      <button class="seg" id="provBin" onclick="setProvider('jsonbin')">JSONBin</button>
     </div>
-    <div class="field">
-      <label>Bin ID (Auto-created if empty)</label>
-      <input type="text" id="binIdInput" placeholder="e.g. 675d8a12e41b4d34e4...">
+    <div id="provGistBox">
+      <p>Free, with no small request cap. On GitHub create a <strong>classic personal access token</strong> with only the <strong>gist</strong> scope (Settings &rarr; Developer settings). Leave <strong>Gist ID</strong> blank on your first device: a private gist is created for you. Then copy that ID onto your other devices. The token stays in this browser only; treat it like a password.</p>
+      <div class="field">
+        <label>GitHub token (gist scope)</label>
+        <input type="password" id="tokenInput" placeholder="ghp_..." autocomplete="off">
+      </div>
+      <div class="field">
+        <label>Gist ID (auto-created if empty)</label>
+        <input type="text" id="gistIdInput" placeholder="e.g. 8f3c1a..." autocomplete="off">
+      </div>
+    </div>
+    <div id="provBinBox">
+      <p>Paste your <strong>JSONBin Master Key</strong>. Leave <strong>Bin ID</strong> blank on your first device to auto-create a private bin, then copy that Bin ID to your other devices. Syncs when you open or return to the page. The free plan has a limited number of requests.</p>
+      <div class="field">
+        <label>JSONBin X-Master-Key</label>
+        <input type="password" id="apiKeyInput" placeholder="$2a$10$...">
+      </div>
+      <div class="field">
+        <label>Bin ID (Auto-created if empty)</label>
+        <input type="text" id="binIdInput" placeholder="e.g. 675d8a12e41b4d34e4...">
+      </div>
     </div>
     <div class="modal-actions">
       <button class="btn" onclick="pullFromCloud()">Pull Now</button>
       <button class="btn" onclick="closeSyncModal()">Cancel</button>
       <button class="btn active" onclick="saveSyncConfig()">Save &amp; Sync</button>
+    </div>
+    <div class="sect">
+      <p id="restoreInfo"></p>
+      <button class="btn" id="restoreBtn" onclick="restoreSnapshot(); renderRestore()">Restore</button>
     </div>
   </div>
 </div>
@@ -1066,8 +1190,11 @@
   };
 
   let syncCfg = {
+    provider: 'jsonbin',
     apiKey: '',
-    binId: ''
+    binId: '',
+    token: '',
+    gistId: ''
   };
 
   let isSyncing = false;
@@ -1094,7 +1221,7 @@
   function loadLocal() {
     try {
       const cfgRaw = localStorage.getItem(SYNC_CFG_KEY);
-      if (cfgRaw) syncCfg = JSON.parse(cfgRaw);
+      if (cfgRaw) Object.assign(syncCfg, JSON.parse(cfgRaw));
     } catch (e) {}
 
     try {
@@ -1127,87 +1254,156 @@
     } catch (e) {}
   }
 
-  async function pushToCloud() {
-    if (!syncCfg.apiKey || isSyncing) return;
-    isSyncing = true;
-    setSyncStatus('pending', 'Syncing...');
-    try {
-      if (!syncCfg.binId) {
-        const res = await fetch('https://api.jsonbin.io/v3/b', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Master-Key': syncCfg.apiKey,
-            'X-Bin-Name': 'HIT-16x16-Matrix',
-            'X-Bin-Private': 'true'
-          },
-          body: JSON.stringify(state)
-        });
-        if (!res.ok) throw new Error('Create failed');
-        const data = await res.json();
-        syncCfg.binId = data.metadata.id;
-        saveCfgLocal();
-        document.getElementById('binIdInput').value = syncCfg.binId;
-        setSyncStatus('ok', 'Synced');
-      } else {
-        const res = await fetch(`https://api.jsonbin.io/v3/b/${syncCfg.binId}`, {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Master-Key': syncCfg.apiKey
-          },
-          body: JSON.stringify(state)
-        });
-        if (!res.ok) throw new Error('Update failed');
-        setSyncStatus('ok', 'Synced');
-      }
-    } catch (err) {
-      setSyncStatus('err', 'Sync Error');
-    } finally {
-      isSyncing = false;
+  /* ---------- sync (GitHub Gist or JSONBin) ---------- */
+  const GIST_FILE = 'hit-matrix-data.json';
+  const SNAP_KEY = 'hit_undo_snapshot_v1';
+  let pendingPush = false, pushTimer = null, lastPullAt = 0, uiProvider = 'jsonbin';
+
+  function SyncError(message, status) { this.message = message; this.status = status; }
+
+  function isGist() { return syncCfg.provider === 'gist'; }
+  function syncActive() { return isGist() ? !!syncCfg.token : !!syncCfg.apiKey; }
+  function hasTarget() { return isGist() ? !!syncCfg.gistId : !!syncCfg.binId; }
+  function syncReady() { return syncActive() && hasTarget(); }
+
+  async function http(url, opts) {
+    let res;
+    try { res = await fetch(url, Object.assign({ cache: 'no-store' }, opts)); }
+    catch (e) { throw new SyncError('Network error', 0); }
+    if (!res.ok) throw new SyncError('HTTP ' + res.status, res.status);
+    return res;
+  }
+
+  function gistHeaders() {
+    return { 'Authorization': 'Bearer ' + syncCfg.token, 'Accept': 'application/vnd.github+json', 'Content-Type': 'application/json' };
+  }
+
+  async function remoteCreate() {
+    if (isGist()) {
+      const res = await http('https://api.github.com/gists', {
+        method: 'POST', headers: gistHeaders(),
+        body: JSON.stringify({ description: 'Lifting & Energy Log data', public: false, files: { [GIST_FILE]: { content: JSON.stringify(state) } } })
+      });
+      const data = await res.json();
+      syncCfg.gistId = data.id;
+      document.getElementById('gistIdInput').value = syncCfg.gistId;
+    } else {
+      const res = await http('https://api.jsonbin.io/v3/b', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': syncCfg.apiKey, 'X-Bin-Name': 'HIT-16x16-Matrix', 'X-Bin-Private': 'true' },
+        body: JSON.stringify(state)
+      });
+      const data = await res.json();
+      syncCfg.binId = data.metadata.id;
+      document.getElementById('binIdInput').value = syncCfg.binId;
+    }
+    saveCfgLocal();
+  }
+
+  async function remoteWrite() {
+    if (isGist()) {
+      await http('https://api.github.com/gists/' + syncCfg.gistId, {
+        method: 'PATCH', headers: gistHeaders(),
+        body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(state) } } })
+      });
+    } else {
+      await http('https://api.jsonbin.io/v3/b/' + syncCfg.binId, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': syncCfg.apiKey },
+        body: JSON.stringify(state)
+      });
     }
   }
 
+  async function remoteRead() {
+    if (isGist()) {
+      const res = await http('https://api.github.com/gists/' + syncCfg.gistId, { headers: gistHeaders() });
+      const data = await res.json();
+      const f = data.files && data.files[GIST_FILE];
+      if (!f) throw new SyncError('File missing', 404);
+      let text = f.content;
+      if (f.truncated) text = await (await http(f.raw_url)).text();
+      return JSON.parse(text);
+    }
+    const res = await http('https://api.jsonbin.io/v3/b/' + syncCfg.binId + '/latest', { headers: { 'X-Master-Key': syncCfg.apiKey } });
+    return (await res.json()).record;
+  }
+
+  function syncFail(err) {
+    const st = err && err.status;
+    const hint = { 401: 'The key/token was rejected.', 403: 'No permission, or a request limit was reached.', 404: 'That ID was not found for this key/token.', 422: 'The service rejected the data.', 429: 'Request limit reached, try later.' }[st] || (st === 0 ? 'No connection.' : 'Unexpected response.');
+    setSyncStatus('err', st ? 'Sync error ' + st : 'Offline');
+    document.getElementById('syncBtn').title = hint;
+  }
+
+  function schedulePush(ms) {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => { pushTimer = null; if (syncActive()) pushToCloud(); }, ms);
+  }
+
+  async function pushToCloud() {
+    if (!syncActive()) return;
+    if (isSyncing) { pendingPush = true; return; }   // never drop an edit made while another sync is running
+    isSyncing = true;
+    setSyncStatus('pending', 'Syncing...');
+    try {
+      if (!hasTarget()) await remoteCreate(); else await remoteWrite();
+      document.getElementById('syncBtn').title = '';
+      setSyncStatus('ok', 'Synced');
+    } catch (err) {
+      syncFail(err);
+    } finally {
+      isSyncing = false;
+      if (pendingPush) { pendingPush = false; schedulePush(300); }
+    }
+  }
+
+  function normState(o, ts) {
+    return {
+      deloadEnabled: o.deloadEnabled !== undefined ? o.deloadEnabled : true,
+      updatedAt: ts,
+      meta: o.meta || {},
+      logs: o.logs || {},
+      daily: o.daily || {},
+      dcfg: o.dcfg || {}
+    };
+  }
+
   async function pullFromCloud(silent = false) {
-    if (!syncCfg.apiKey || !syncCfg.binId || isSyncing) return;
+    if (!syncReady() || isSyncing) return;
     if (silent && document.activeElement && document.activeElement.tagName === 'INPUT') return;
 
     isSyncing = true;
+    lastPullAt = Date.now();
+    let needPush = false;
     if (!silent) setSyncStatus('pending', 'Pulling...');
     try {
-      const res = await fetch(`https://api.jsonbin.io/v3/b/${syncCfg.binId}/latest`, {
-        headers: {
-          'X-Master-Key': syncCfg.apiKey
-        }
-      });
-      if (!res.ok) throw new Error('Fetch failed');
-      const data = await res.json();
-      const remote = data.record;
+      const remote = await remoteRead();
       if (remote && typeof remote === 'object' && remote.logs) {
         if ((remote.updatedAt || 0) > (state.updatedAt || 0)) {
-          state = {
-            deloadEnabled: remote.deloadEnabled !== undefined ? remote.deloadEnabled : true,
-            updatedAt: remote.updatedAt || Date.now(),
-            meta: remote.meta || {},
-            logs: remote.logs || {},
-            daily: remote.daily || {},
-            dcfg: remote.dcfg || {}
-          };
+          state = normState(remote, remote.updatedAt || Date.now());
           saveLocal();
           renderTable();
           renderDaily();
         } else if ((state.updatedAt || 0) > (remote.updatedAt || 0)) {
-          isSyncing = false;
-          await pushToCloud();
-          return;
+          needPush = true;
         }
       }
+      document.getElementById('syncBtn').title = '';
       setSyncStatus('ok', 'Synced');
     } catch (err) {
-      setSyncStatus('err', 'Sync Error');
+      syncFail(err);
     } finally {
       isSyncing = false;
     }
+    if (needPush) await pushToCloud();
+  }
+
+  // pull when you open or come back to the page (at most once every 30 s); the Gist option also refreshes once a minute while visible
+  function maybePull() {
+    if (!syncReady() || document.hidden) return;
+    if (Date.now() - lastPullAt < 30000) return;
+    pullFromCloud(true);
   }
 
   function commitChange() {
@@ -1215,14 +1411,25 @@
     saveLocal();
     renderTable();
     renderDaily();
-    if (syncCfg.apiKey) {
-      pushToCloud();
-    }
+    schedulePush(2000);
+  }
+
+  function setProvider(p) {
+    uiProvider = p === 'gist' ? 'gist' : 'jsonbin';
+    document.getElementById('provGist').classList.toggle('active', uiProvider === 'gist');
+    document.getElementById('provBin').classList.toggle('active', uiProvider === 'jsonbin');
+    document.getElementById('provGistBox').style.display = uiProvider === 'gist' ? '' : 'none';
+    document.getElementById('provBinBox').style.display = uiProvider === 'jsonbin' ? '' : 'none';
   }
 
   function openSyncModal() {
     document.getElementById('apiKeyInput').value = syncCfg.apiKey || '';
     document.getElementById('binIdInput').value = syncCfg.binId || '';
+    document.getElementById('tokenInput').value = syncCfg.token || '';
+    document.getElementById('gistIdInput').value = syncCfg.gistId || '';
+    const none = !syncCfg.apiKey && !syncCfg.token;
+    setProvider(none ? 'gist' : (syncCfg.provider === 'gist' ? 'gist' : 'jsonbin'));
+    renderRestore();
     document.getElementById('syncModal').classList.add('open');
   }
 
@@ -1231,19 +1438,70 @@
   }
 
   async function saveSyncConfig() {
+    syncCfg.provider = uiProvider;
     syncCfg.apiKey = document.getElementById('apiKeyInput').value.trim();
     syncCfg.binId = document.getElementById('binIdInput').value.trim();
+    syncCfg.token = document.getElementById('tokenInput').value.trim();
+    syncCfg.gistId = document.getElementById('gistIdInput').value.trim().split('/').pop();
     saveCfgLocal();
     closeSyncModal();
-    if (!syncCfg.apiKey) {
+    if (!syncActive()) {
       setSyncStatus('off', 'Cloud Sync: Off');
       return;
     }
-    if (syncCfg.binId) {
+    if (hasTarget()) {
       await pullFromCloud();
     } else {
       await pushToCloud();
     }
+  }
+
+  /* ---------- safety net: snapshot before Reset / Import ---------- */
+  function takeSnapshot(label) {
+    try { localStorage.setItem(SNAP_KEY, JSON.stringify({ at: Date.now(), label: label, state: state })); } catch (e) {}
+  }
+  function readSnapshot() {
+    try { const o = JSON.parse(localStorage.getItem(SNAP_KEY)); return o && o.state ? o : null; } catch (e) { return null; }
+  }
+  function restoreSnapshot() {
+    const snap = readSnapshot();
+    if (!snap) return;
+    state = normState(snap.state, Date.now());
+    commitChange();
+    showToast('Restored the data from before the ' + snap.label.toLowerCase() + '.');
+  }
+  function renderRestore() {
+    const snap = readSnapshot();
+    const info = document.getElementById('restoreInfo');
+    const btn = document.getElementById('restoreBtn');
+    if (!info) return;
+    if (snap) {
+      info.textContent = 'Safety net: a copy of your data was saved just before your last ' + snap.label.toLowerCase() + ' (' +
+        new Date(snap.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ').';
+      btn.style.display = '';
+    } else {
+      info.textContent = 'Safety net: Reset and Import save a copy first, so you can undo them. Nothing saved yet.';
+      btn.style.display = 'none';
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(msg, actions) {
+    const t = document.getElementById('toast');
+    if (!t) return;
+    t.innerHTML = '';
+    const sp = document.createElement('span');
+    sp.textContent = msg;
+    t.appendChild(sp);
+    (actions || []).forEach(a => {
+      const b = document.createElement('button');
+      b.textContent = a.label;
+      b.addEventListener('click', () => { t.classList.remove('show'); if (a.fn) a.fn(); });
+      t.appendChild(b);
+    });
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), (actions && actions.length) ? 10000 : 4000);
   }
 
   function parseEntry(str, fallbackW, fallbackR) {
@@ -1603,16 +1861,20 @@
 
   function resetAll() {
     if (document.body.dataset.view === 'daily') {
-      if (confirm('Delete every logged calorie, weight and temperature entry?')) {
+      if (confirm('Delete every logged calorie, weight, temperature and steps entry?')) {
+        takeSnapshot('Energy Log reset');
         state.daily = {};
         commitChange();
+        showToast('Energy Log cleared.', [{ label: 'Undo', fn: restoreSnapshot }]);
       }
       return;
     }
     if (confirm('Clear all logged sets and reset custom names, start weights, frequencies, and increments?')) {
+      takeSnapshot('Lifting Log reset');
       state.logs = {};
       state.meta = {};
       commitChange();
+      showToast('Lifting Log cleared.', [{ label: 'Undo', fn: restoreSnapshot }]);
     }
   }
 
@@ -1638,15 +1900,10 @@
       try {
         const parsed = JSON.parse(e.target.result);
         if (parsed && parsed.logs) {
-          state = {
-            deloadEnabled: parsed.deloadEnabled !== undefined ? parsed.deloadEnabled : true,
-            updatedAt: Date.now(),
-            meta: parsed.meta || {},
-            logs: parsed.logs || {},
-            daily: parsed.daily || {},
-            dcfg: parsed.dcfg || {}
-          };
+          takeSnapshot('import');
+          state = normState(parsed, Date.now());
           commitChange();
+          showToast('Backup imported.', [{ label: 'Undo', fn: restoreSnapshot }]);
         }
       } catch (err) {
         alert('Invalid backup file.');
@@ -1681,6 +1938,33 @@
     return new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
   }
 
+  /* settings that live in state.dcfg (so they sync): day start hour, goal, goal weight */
+  function dCfg() {
+    const c = state.dcfg || {};
+    return {
+      dayStart: c.dayStart >= 1 && c.dayStart <= 6 ? Math.floor(c.dayStart) : 0,
+      goal: c.goal === 'maintain' || c.goal === 'gain' ? c.goal : 'lose',
+      goalW: c.goalW > 0 ? c.goalW : null
+    };
+  }
+  function cfgWith(patch) {
+    const c = Object.assign({}, state.dcfg || {});
+    Object.keys(patch).forEach(k => { if (patch[k] === null || patch[k] === undefined || patch[k] === '') delete c[k]; else c[k] = patch[k]; });
+    return c;
+  }
+  function dNow() { return new Date(Date.now() - dCfg().dayStart * 3600000); }   // "now", shifted so late nights count as the day before
+
+  // is a change of size d good or bad for this field, given the goal?  returns 'good' | 'bad' | null
+  function goodDir(key, d) {
+    const g = dCfg().goal;
+    if (key === 'c') return d === 0 || g === 'maintain' ? null : ((d > 0) === (g === 'gain') ? 'good' : 'bad');
+    if (key === 'w') {
+      if (g === 'maintain') return Math.abs(d) <= 0.2 ? 'good' : 'bad';
+      return d === 0 ? null : ((d > 0) === (g === 'gain') ? 'good' : 'bad');
+    }
+    return null;
+  }
+
   function dKey(d) {
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
@@ -1701,6 +1985,34 @@
   function dayValue(e, key) {
     if (!e) return null;
     return typeof e[key] === 'number' ? e[key] : null;   // temp ('t') is the first reading
+  }
+
+  const STEP_GOAL = 10000;
+  const STEP_STOPS = [   // softened versions of red, yellow, green, cyan, purple so they sit well on the dark theme
+    [0,     [255, 107, 107]],
+    [5000,  [245, 205,  80]],
+    [10000, [110, 231, 160]],
+    [15000, [ 90, 216, 230]],
+    [20000, [192, 140, 240]]
+  ];
+
+  function stepColor(v) {
+    const st = STEP_STOPS;
+    if (!(v > 0)) return 'rgb(' + st[0][1].join(',') + ')';
+    if (v >= st[st.length - 1][0]) return 'rgb(' + st[st.length - 1][1].join(',') + ')';
+    for (let i = 1; i < st.length; i++) {
+      if (v <= st[i][0]) {
+        const t = (v - st[i - 1][0]) / (st[i][0] - st[i - 1][0]);
+        return 'rgb(' + st[i - 1][1].map((c, k) => Math.round(c + (st[i][1][k] - c) * t)).join(',') + ')';
+      }
+    }
+  }
+
+  // small number on a steps readout: share of the 10,000 goal, coloured by how many steps that is
+  function setStepsLegend(el, avg) {
+    el.textContent = Math.round(avg / STEP_GOAL * 100) + '%';
+    el.style.color = stepColor(avg);
+    el.title = 'Average ' + Math.round(avg).toLocaleString('en-GB') + ' steps = ' + Math.round(avg / STEP_GOAL * 100) + '% of ' + STEP_GOAL.toLocaleString('en-GB');
   }
 
   // gap = second temp reading minus the first, on days where both exist
@@ -1739,6 +2051,7 @@
         const segs = row.meterEls[i].children;
         el.classList.remove('empty');
         dl.className = 'd-delta';
+        dl.style.color = '';
         dl.textContent = '';
         dl.title = '';
         // the display belongs to its own day: nothing logged for it, nothing shown
@@ -1756,6 +2069,9 @@
           const d = entries[dKey(dOffset(row.date, -(DAILY_WINDOW - 1 - k)))];
           segs[k].className = dayValue(d, f.key) !== null ? 'on' : '';
         }
+
+        // steps: the small number is the 7-day average as a % of 10,000, coloured on a red → green → purple scale
+        if (f.key === 'p') { setStepsLegend(dl, avg); return; }
 
         // temp: the small number is the 7-day average rise from reading 1 to reading 2
         if (f.key === 't') {
@@ -1788,7 +2104,8 @@
           u.textContent = f.trendUnit;
           dl.appendChild(u);
         }
-        if (d !== 0) dl.classList.add((d > 0) === (f.better === 'higher') ? 'good' : 'bad');
+        const gd = goodDir(f.key, d);
+        if (gd) dl.classList.add(gd);
         dl.title = 'Change in the 7-day average vs the 7 days before (was ' + prev.avg.toFixed(f.avgDecimals) + ')';
       });
       row.el.classList.toggle('complete', DAILY_FIELDS.every(f => f.inputs.every(ik => typeof e[ik] === 'number')));
@@ -1803,10 +2120,7 @@
     updateDailySummary();
     updateTodayDot();
     renderWeeks();
-    clearTimeout(dailyPushTimer);
-    dailyPushTimer = setTimeout(() => {
-      if (syncCfg.apiKey) pushToCloud();
-    }, 900);
+    schedulePush(1500);
   }
 
   function renderDaily() {
@@ -1815,7 +2129,7 @@
     list.innerHTML = '';
     dailyRows = [];
 
-    const today = new Date();
+    const today = dNow();
     dailyRenderedToday = dKey(today);
 
     for (let i = 0; i < dailyDaysShown; i++) {
@@ -1879,6 +2193,7 @@
             if (!state.daily) state.daily = {};
             const num = dParse(input.value, f);
             input.classList.toggle('filled', num !== null);
+            input.classList.remove('warn');
             if (num === null) {
               if (state.daily[key]) {
                 delete state.daily[key][ik];
@@ -1893,6 +2208,7 @@
           input.addEventListener('blur', () => {
             const num = dParse(input.value, f);
             input.value = num === null ? '' : dFormat(num, f);
+            if (num !== null && input.dataset.checked !== String(num)) { input.dataset.checked = String(num); typoCheck(f, ik, key, num, input); }
           });
           input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); });
 
@@ -1913,6 +2229,38 @@
     updateDailySummary();
     updateTodayDot();
     renderWeeks();
+    if (document.body.dataset.view === 'trends') renderTrends();
+  }
+
+  /* ---- typo guard: flag entries far from your usual (the value is kept; you can clear it from the note) ---- */
+  const TYPO_RULES = {
+    c:  { label: 'Calories', abs: [300, 9000],  rel: [0.4, 2.2] },
+    w:  { label: 'Weight',   abs: [25, 300],    rel: [0.88, 1.12] },
+    t:  { label: 'Temp',     abs: [34, 39.5],   rel: [0.97, 1.03] },
+    t2: { label: 'Temp',     abs: [34, 39.5],   rel: [0.97, 1.03] },
+    p:  { label: 'Steps',    abs: [0, 60000],   rel: null }
+  };
+  function typoCheck(f, ik, dateKey, num, input) {
+    const r = TYPO_RULES[ik];
+    if (!r) return;
+    const hist = [];
+    Object.keys(state.daily || {}).sort().forEach(k => {
+      const v = k !== dateKey && state.daily[k] ? state.daily[k][ik] : null;
+      if (typeof v === 'number') hist.push(v);
+    });
+    const recent = hist.slice(-14).sort((a, b) => a - b);
+    let reason = '';
+    if (num < r.abs[0] || num > r.abs[1]) reason = 'looks unusual';
+    else if (r.rel && recent.length >= 3) {
+      const med = recent[recent.length >> 1];
+      if (med > 0 && (num < med * r.rel[0] || num > med * r.rel[1])) reason = 'is far from your usual ≈ ' + (f.decimals ? med.toFixed(f.decimals > 1 ? 1 : f.decimals) : fmtInt(med));
+    }
+    if (!reason) return;
+    input.classList.add('warn');
+    showToast(r.label + ' ' + dFormat(num, f) + ' ' + reason + '. Typo?', [
+      { label: 'Keep' },
+      { label: 'Clear', fn: () => { input.value = ''; input.dispatchEvent(new Event('input')); input.classList.remove('warn'); } }
+    ]);
   }
 
   /* ---- maintenance estimate + weekly totals ---- */
@@ -1924,7 +2272,7 @@
 
   function estimateMaintenance(endOffset) {
     endOffset = endOffset || 0;   // 0 = the last 28 completed days; 28 = the 28 days before those
-    const today = new Date();
+    const today = dNow();
     const entries = state.daily || {};
     let calSum = 0, calDays = 0;
     const pts = []; // [days relative to today (negative), weight]
@@ -1959,11 +2307,24 @@
     return info;
   }
 
+  function avgSteps(endOffset) {
+    const today = dNow(), entries = state.daily || {};
+    const since = state.dcfg && state.dcfg.since ? state.dcfg.since : '';
+    let sum = 0, n = 0;
+    for (let i = 1 + endOffset; i <= MAINT_WINDOW + endOffset; i++) {
+      const dk = dKey(dOffset(today, -i));
+      if (since && dk < since && endOffset === 0) continue;
+      const e = entries[dk];
+      if (e && typeof e.p === 'number') { sum += e.p; n++; }
+    }
+    return { avg: n ? sum / n : null, n };
+  }
+
   function fmtInt(n) { return Math.round(n).toLocaleString('en-GB'); }
 
   function updateDailySummary() {
     if (!document.getElementById('sumTotal')) return;
-    const today = new Date();
+    const today = dNow();
     const entries = state.daily || {};
     let total = 0, days = 0;
     for (let i = 0; i < DAILY_WINDOW; i++) {
@@ -1973,6 +2334,9 @@
     document.getElementById('sumTotal').textContent = days ? fmtInt(total) : '–';
     document.getElementById('sumTotalSub').textContent = days + ' of ' + DAILY_WINDOW + ' days logged';
     document.getElementById('totalTile').dataset.tone = days ? 'amber' : 'dim';
+
+    const gTxt = document.getElementById('goodTxt');
+    if (gTxt) gTxt.textContent = { lose: 'less kcal, less kg', gain: 'more kcal, more kg', maintain: 'weight within ±0.2 kg' }[dCfg().goal];
 
     const est = estimateMaintenance();
     const manual = state.dcfg && state.dcfg.maint > 0 ? state.dcfg.maint : null;
@@ -2002,7 +2366,8 @@
       document.getElementById('sumDefLbl').textContent = diff >= 0 ? 'Deficit' : 'Surplus';
       document.getElementById('sumDef').textContent = fmtInt(Math.abs(diff));
       document.getElementById('sumDefSub').textContent = '≈ ' + (Math.abs(diff) / KCAL_PER_KG).toFixed(2) + ' kg';
-      defTile.dataset.tone = diff >= 0 ? 'green' : 'amber';
+      const gm = dCfg().goal;
+      defTile.dataset.tone = gm === 'maintain' ? 'blue' : ((diff >= 0) === (gm === 'lose') ? 'green' : 'amber');
     } else {
       document.getElementById('sumDefLbl').textContent = 'Deficit';
       document.getElementById('sumDef').textContent = '–';
@@ -2025,6 +2390,17 @@
         est.calDays + ') and ' + MAINT_MIN_WEIGHTS + '+ weigh-ins (you have ' + est.wCount + ') covering ' + MAINT_MIN_SPAN +
         '+ days (yours cover ' + est.span + '). If you already know your number, enter it here.';
     }
+    const st0 = avgSteps(0), st1 = avgSteps(MAINT_WINDOW);
+    let stTxt = '';
+    if (st0.n >= 5) {
+      stTxt = 'Average steps over the same ' + MAINT_WINDOW + ' days: ' + fmtInt(st0.avg);
+      if (st1.n >= 5) {
+        const pc = Math.round((st0.avg / st1.avg - 1) * 100);
+        stTxt += ' (' + fmtInt(st1.avg) + ' the ' + MAINT_WINDOW + ' days before, ' + (pc > 0 ? '+' : pc < 0 ? '−' : '') + Math.abs(pc) + '%). A big change here can explain a change in maintenance.';
+      } else stTxt += '.';
+    }
+    document.getElementById('maintSteps').textContent = stTxt;
+    document.getElementById('maintSteps').style.display = stTxt ? '' : 'none';
     document.getElementById('maintSince').value = (state.dcfg && state.dcfg.since) || '';
     if (state.dcfg && state.dcfg.since) info.textContent += ' Data before ' + state.dcfg.since + ' is ignored.';
     document.getElementById('maintInput').value = manual ? String(manual) : '';
@@ -2047,21 +2423,18 @@
         return;
       }
     }
-    if (since && since > dKey(new Date())) {
+    if (since && since > dKey(dNow())) {
       document.getElementById('maintErr').textContent = 'Pick today or an earlier date.';
       return;
     }
-    const cfg = {};
-    if (n) cfg.maint = n;
-    if (since) cfg.since = since;
-    state.dcfg = cfg;
+    state.dcfg = cfgWith({ maint: n, since: since || null });
     dailyChanged();
     closeMaintModal();
   }
 
   function useEstimate() {
     const since = document.getElementById('maintSince').value || '';
-    state.dcfg = since && since <= dKey(new Date()) ? { since } : {};
+    state.dcfg = cfgWith({ maint: null, since: since && since <= dKey(dNow()) ? since : null });
     dailyChanged();
     closeMaintModal();
   }
@@ -2069,9 +2442,243 @@
   function updateTodayDot() {
     const dot = document.getElementById('todayDot');
     if (!dot) return;
-    const e = state.daily && state.daily[dKey(new Date())];
+    const e = state.daily && state.daily[dKey(dNow())];
     dot.classList.toggle('on', !(e && Object.keys(e).length));
   }
+
+  /* ================= Settings, CSV, goal ================= */
+  function currentMaint() {
+    const est = estimateMaintenance();
+    const manual = state.dcfg && state.dcfg.maint > 0 ? state.dcfg.maint : null;
+    return manual || (est.ok ? est.value : null);
+  }
+
+  // when you'd reach the goal weight at your last-7-day pace (intake vs maintenance)
+  function etaText() {
+    const g = dCfg();
+    if (g.goal === 'maintain') return '';
+    if (!g.goalW) return 'Add a goal weight to see when you would reach it at your current pace.';
+    const now = dNow();
+    const cur = dTrailing(now, 'w').avg, cal = dTrailing(now, 'c').avg, maint = currentMaint();
+    if (cur === null || cal === null || !maint) return 'Needs a few days of weight and calories, plus a maintenance number.';
+    const remaining = cur - g.goalW;
+    if ((g.goal === 'lose' && remaining <= 0) || (g.goal === 'gain' && remaining >= 0)) return 'You are at or past your goal of ' + g.goalW + ' kg.';
+    const perDay = (maint - cal) / KCAL_PER_KG;          // kg lost per day (negative = gaining)
+    const rate = g.goal === 'lose' ? perDay : -perDay;
+    if (rate < 0.0005) return 'At your last-7-day intake you are not moving toward ' + g.goalW + ' kg.';
+    const days = Math.abs(remaining) / rate;
+    if (days > 730) return 'At your last-7-day pace, ' + g.goalW + ' kg is more than two years away.';
+    const when = dOffset(now, Math.round(days)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined });
+    return 'At your last-7-day pace you would reach ' + g.goalW + ' kg around ' + when + ' (about ' + Math.max(1, Math.round(days / 7)) + ' weeks).';
+  }
+
+  function openSettings() {
+    const g = dCfg();
+    document.getElementById('setDayStart').value = String(g.dayStart);
+    document.getElementById('setGoal').value = g.goal;
+    document.getElementById('setGoalW').value = g.goalW ? String(g.goalW) : '';
+    document.getElementById('setErr').textContent = '';
+    document.getElementById('setEta').textContent = etaText();
+    document.getElementById('setModal').classList.add('open');
+  }
+  function closeSettings() { document.getElementById('setModal').classList.remove('open'); }
+  function saveSettings() {
+    const ds = parseInt(document.getElementById('setDayStart').value, 10) || 0;
+    const goal = document.getElementById('setGoal').value;
+    const t = document.getElementById('setGoalW').value.trim().replace(',', '.');
+    let gw = null;
+    if (t !== '') {
+      gw = parseFloat(t);
+      if (!(gw >= 25 && gw <= 300)) { document.getElementById('setErr').textContent = 'Goal weight should be between 25 and 300 kg.'; return; }
+    }
+    state.dcfg = cfgWith({ dayStart: ds > 0 ? ds : null, goal: goal === 'lose' ? null : goal, goalW: gw });
+    closeSettings();
+    commitChange();
+  }
+
+  function exportCsv() {
+    const d = state.daily || {};
+    const num = v => typeof v === 'number' ? String(v) : '';
+    const rows = ['date,calories,weight_kg,temp_1_c,temp_2_c,steps'];
+    Object.keys(d).sort().forEach(k => {
+      const e = d[k] || {};
+      rows.push([k, num(e.c), num(e.w), num(e.t), num(e.t2), num(e.p)].join(','));
+    });
+    const blob = new Blob([rows.join('\n') + '\n'], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'energy-log.csv'; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /* ================= Trends ================= */
+  const TREND_KEY = 'trend_weeks_v1';
+  let trendWeeks = 12;
+  try { const n = parseInt(localStorage.getItem(TREND_KEY), 10); if ([4, 8, 12, 26].indexOf(n) >= 0) trendWeeks = n; } catch (e) {}
+  let trendCharts = [];
+
+  const dayE = d => (state.daily || {})[dKey(d)];
+  const signed = (v, dec) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(dec);
+
+  const TREND_DEFS = [
+    { key: 'w', title: 'Weight', sub: '7-day average · dots are single days', unit: 'kg', color: '#69a8df',
+      raw: d => dayValue(dayE(d), 'w'), avg: d => dTrailing(d, 'w').avg, fmt: v => v.toFixed(1),
+      refs: () => { const g = dCfg(); return g.goalW && g.goal !== 'maintain' ? [{ v: g.goalW, label: 'goal ' + g.goalW, edge: true }] : []; },
+      cap: () => etaText() },
+    { key: 'c', title: 'Calories', sub: '7-day average · dots are single days', unit: 'kcal', color: '#e5be70', min0: true,
+      raw: d => dayValue(dayE(d), 'c'), avg: d => dTrailing(d, 'c').avg, fmt: v => fmtInt(v),
+      refs: m => m ? [{ v: m, label: 'maintenance ' + fmtInt(m) }] : [], tick: v => fmtInt(v) },
+    { key: 'm', title: 'Maintenance estimate', sub: 'from the 28 days up to each date', unit: 'kcal', color: 'rgba(255,255,255,0.88)', min0: true,
+      raw: null, avg: (d, i, N) => { const e = estimateMaintenance(N - 1 - i); return e.ok ? e.value : null; }, fmt: v => fmtInt(v), tick: v => fmtInt(v),
+      refs: () => { const m = state.dcfg && state.dcfg.maint > 0 ? state.dcfg.maint : null; return m ? [{ v: m, label: 'manual ' + fmtInt(m) }] : []; },
+      empty: 'Needs 10+ days of calories and 6+ weigh-ins within 28 days.',
+      cap: () => 'The line only starts once there is enough data; a new "estimate from" date in the Maintenance dialog hides everything before it.' },
+    { key: 't', title: 'Temp', sub: 'reading 1 · 7-day average · dots are single days', unit: '°C', color: '#b48ead',
+      raw: d => dayValue(dayE(d), 't'), avg: d => dTrailing(d, 't').avg, fmt: v => v.toFixed(2) },
+    { key: 'g', title: 'Temp rise', sub: 'reading 2 minus reading 1 · 7-day average', unit: '°C', color: '#b48ead',
+      raw: d => gapOf(dayE(d)), avg: d => gapTrailing(d).avg, fmt: v => signed(v, 2), tick: (v, st) => signed(v, st < 0.1 ? 2 : 1).replace(/^\+?0(\.0+)?$/, '0'),
+      refs: () => [{ v: 0, label: '', plain: true }] },
+    { key: 'p', title: 'Steps', sub: '7-day average · dots are single days, coloured by the 10k scale', unit: 'steps', color: '#5cc8c2', min0: true,
+      raw: d => dayValue(dayE(d), 'p'), avg: d => dTrailing(d, 'p').avg, fmt: v => fmtInt(v), tick: v => fmtInt(v), dotColor: stepColor,
+      refs: () => [{ v: STEP_GOAL, label: '10k' }] }
+  ];
+
+  function setTrendRange(w) {
+    trendWeeks = w;
+    try { localStorage.setItem(TREND_KEY, String(w)); } catch (e) {}
+    renderTrends();
+  }
+
+  function niceTicks(lo, hi, n) {
+    const span = hi - lo || 1, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+    const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+    const out = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(10));
+    return { ticks: out, step };
+  }
+
+  function renderTrends() {
+    const host = document.getElementById('trendCharts');
+    if (!host || document.body.dataset.view !== 'trends') return;
+    document.querySelectorAll('.seg[data-tw]').forEach(b => b.classList.toggle('active', +b.dataset.tw === trendWeeks));
+    const N = trendWeeks * 7, today = dNow(), dates = [];
+    for (let i = N - 1; i >= 0; i--) dates.push(dOffset(today, -i));
+    const maint = currentMaint();
+    host.innerHTML = '';
+    trendCharts = [];
+    const W = Math.max(280, Math.floor(host.clientWidth || 340)), H = 156, ml = 46, mr = 10, mt = 8, mb = 22;
+    const dFmt = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+    TREND_DEFS.forEach(def => {
+      const raw = dates.map(d => def.raw ? def.raw(d) : null);
+      const avg = dates.map((d, i) => def.avg(d, i, N));
+      const refs = def.refs ? def.refs(maint) : [];
+      const card = document.createElement('section');
+      card.className = 't-card';
+      card.innerHTML = '<div class="t-top"><div><div class="t-title">' + def.title + '</div><div class="t-sub">' + def.sub +
+        '</div></div><div class="t-read"><span class="t-val">–</span><span class="t-date"></span></div></div><div class="t-plot"></div><div class="t-cap"></div>';
+      host.appendChild(card);
+      const chart = { def, raw, avg, dates, N, val: card.querySelector('.t-val'), dt: card.querySelector('.t-date'), cross: null, dot: null, xOf: null, yOf: null };
+      trendCharts.push(chart);
+      const cap = def.cap ? def.cap() : '';
+      card.querySelector('.t-cap').textContent = cap || '';
+      const plot = card.querySelector('.t-plot');
+      if (avg.filter(v => v !== null).length < 2) {
+        plot.innerHTML = '<div class="t-empty">' + (def.empty || 'Not enough data in this range yet.') + '</div>';
+        return;
+      }
+
+      const vals = [];
+      raw.concat(avg).forEach(v => { if (v !== null) vals.push(v); });
+      refs.forEach(r => { if (!r.edge) vals.push(r.v); });
+      let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+      if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+      const pad = (hi - lo) * 0.08;
+      lo -= pad; hi += pad;
+      if (def.min0 && lo < 0) lo = 0;
+      const tk = niceTicks(lo, hi, 4);
+      const xOf = i => ml + (W - ml - mr) * (i / (N - 1));
+      const yOf = v => mt + (H - mt - mb) * (1 - (v - lo) / (hi - lo));
+      chart.xOf = xOf; chart.yOf = yOf;
+      const dec = Math.max(0, -Math.floor(Math.log10(tk.step)));
+      const tickTxt = v => def.tick ? def.tick(v, tk.step) : v.toFixed(dec);
+
+      let g = '';
+      tk.ticks.forEach(t => {
+        const y = yOf(t).toFixed(1);
+        g += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y + '" y2="' + y + '" stroke="rgba(255,255,255,0.06)"/>' +
+             '<text x="' + (ml - 6) + '" y="' + (+y + 3.5) + '" text-anchor="end" fill="rgba(255,255,255,0.38)" font-size="10">' + tickTxt(t) + '</text>';
+      });
+      [0, 1, 2, 3].forEach(k => {
+        const i = Math.round(k * (N - 1) / 3);
+        g += '<text x="' + xOf(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + (k === 0 ? 'start' : k === 3 ? 'end' : 'middle') + '" fill="rgba(255,255,255,0.38)" font-size="10">' + dFmt(dates[i]) + '</text>';
+      });
+      refs.forEach(r => {
+        if (r.edge && (r.v < lo || r.v > hi)) return;
+        const y = yOf(r.v).toFixed(1);
+        g += '<line x1="' + ml + '" x2="' + (W - mr) + '" y1="' + y + '" y2="' + y + '" stroke="rgba(255,255,255,' + (r.plain ? '0.18' : '0.4') + ')"' + (r.plain ? '' : ' stroke-dasharray="4 4"') + '/>';
+        if (r.label) g += '<text x="' + (W - mr) + '" y="' + (+y - 4) + '" text-anchor="end" fill="rgba(255,255,255,0.55)" font-size="10">' + r.label + '</text>';
+      });
+      raw.forEach((v, i) => {
+        if (v === null) return;
+        g += '<circle cx="' + xOf(i).toFixed(1) + '" cy="' + yOf(v).toFixed(1) + '" r="2.2" fill="' + (def.dotColor ? def.dotColor(v) : def.color) + '" opacity="0.55"/>';
+      });
+      let path = '', pen = false, last = -1;
+      avg.forEach((v, i) => {
+        if (v === null) { pen = false; return; }
+        path += (pen ? 'L' : 'M') + xOf(i).toFixed(1) + ' ' + yOf(v).toFixed(1) + ' ';
+        pen = true; last = i;
+      });
+      g += '<path d="' + path + '" fill="none" stroke="' + def.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+      g += '<circle cx="' + xOf(last).toFixed(1) + '" cy="' + yOf(avg[last]).toFixed(1) + '" r="3.5" fill="' + def.color + '" stroke="#1a1a1a" stroke-width="2"/>';
+      g += '<line class="t-x" y1="' + mt + '" y2="' + (H - mb) + '" stroke="rgba(255,255,255,0.35)" style="display:none"/>' +
+           '<circle class="t-hd" r="4.5" fill="' + def.color + '" stroke="#1a1a1a" stroke-width="2" style="display:none"/>' +
+           '<rect class="t-hit" x="' + ml + '" y="0" width="' + (W - ml - mr) + '" height="' + (H - mb) + '" fill="transparent"/>';
+      plot.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + def.title + ' over the last ' + trendWeeks + ' weeks">' + g + '</svg>';
+      const svg = plot.querySelector('svg');
+      chart.cross = svg.querySelector('.t-x');
+      chart.dot = svg.querySelector('.t-hd');
+      const hit = svg.querySelector('.t-hit');
+      const move = ev => {
+        const r = svg.getBoundingClientRect();
+        const x = (ev.clientX - r.left) / r.width * W;
+        setTrendHover(Math.max(0, Math.min(N - 1, Math.round((x - ml) / (W - ml - mr) * (N - 1)))));
+      };
+      hit.addEventListener('pointermove', move);
+      hit.addEventListener('pointerdown', move);
+      hit.addEventListener('pointerleave', () => setTrendHover(null));
+      hit.addEventListener('pointercancel', () => setTrendHover(null));
+    });
+    setTrendHover(null);
+  }
+
+  function setTrendHover(idx) {
+    const dFmt = d => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    trendCharts.forEach(c => {
+      const u = ' <small>' + c.def.unit + '</small>';
+      if (!c.xOf) { return; }
+      if (idx === null) {
+        c.cross.style.display = 'none'; c.dot.style.display = 'none';
+        let last = -1;
+        c.avg.forEach((v, i) => { if (v !== null) last = i; });
+        c.val.innerHTML = last >= 0 ? c.def.fmt(c.avg[last]) + u : '–';
+        c.dt.textContent = last >= 0 ? 'latest · ' + dFmt(c.dates[last]) : '';
+        return;
+      }
+      const x = c.xOf(idx).toFixed(1);
+      c.cross.setAttribute('x1', x); c.cross.setAttribute('x2', x); c.cross.style.display = '';
+      const a = c.avg[idx], r = c.raw[idx];
+      if (a !== null) { c.dot.setAttribute('cx', x); c.dot.setAttribute('cy', c.yOf(a).toFixed(1)); c.dot.style.display = ''; } else c.dot.style.display = 'none';
+      c.val.innerHTML = a !== null ? c.def.fmt(a) + u : '–';
+      c.dt.textContent = dFmt(c.dates[idx]) + (r !== null ? ' · day ' + c.def.fmt(r) : '');
+    });
+  }
+
+  let trendResizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(trendResizeTimer);
+    trendResizeTimer = setTimeout(renderTrends, 150);
+  });
 
   /* ================= Weekly view (Mon–Sun) ================= */
   const WEEKS_KEY = 'daily_weeks_shown_v1';
@@ -2108,7 +2715,7 @@
 
   const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
 
-  function deltaNode(d, decimals, higherIsGood, unit, tag) {
+  function deltaNode(d, decimals, higherIsGood, unit, tag, goalKey) {
     const el = document.createElement('div');
     el.className = 'd-delta';
     const m = Math.pow(10, decimals);
@@ -2116,7 +2723,7 @@
     if (tag) { const k = document.createElement('span'); k.className = 'k'; k.textContent = tag; el.appendChild(k); }
     el.appendChild(document.createTextNode((r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r).toFixed(decimals)));
     if (unit) { const u = document.createElement('span'); u.className = 'u'; u.textContent = unit; el.appendChild(u); }
-    el.classList.add(r === 0 ? 'zero' : ((r > 0) === higherIsGood ? 'good' : 'bad'));
+    el.classList.add(goalKey ? (goodDir(goalKey, r) || 'zero') : (r === 0 ? 'zero' : ((r > 0) === higherIsGood ? 'good' : 'bad')));
     return el;
   }
 
@@ -2141,7 +2748,7 @@
     const list = document.getElementById('weekList');
     if (!list) return;
     list.innerHTML = '';
-    const thisMonday = mondayOf(new Date());
+    const thisMonday = mondayOf(dNow());
 
     for (let i = 0; i < weeksShown; i++) {
       const mon = dOffset(thisMonday, -7 * i);
@@ -2177,7 +2784,7 @@
       }
       const wm = wMetric('f-w', wText, wSub);
       if (wDelta !== null) {
-        wm.disp.appendChild(deltaNode(wDelta, 1, false, 'kg'));
+        wm.disp.appendChild(deltaNode(wDelta, 1, false, 'kg', '', 'w'));
         wm.m.title = 'Change from the first to the last weigh-in this week';
       }
       row.appendChild(wm.m);
@@ -2194,9 +2801,12 @@
       const sAvg = st.steps.length ? mean(st.steps) : null;
       const sTot = st.steps.reduce((x, y) => x + y, 0);
       const sm = wMetric('f-p', sAvg !== null ? fmtInt(sAvg) : '–', sAvg !== null ? 'tot <b>' + fmtInt(sTot) + '</b>' : '');
-      if (sAvg !== null && prev.steps.length && mean(prev.steps) > 0) {
-        sm.disp.appendChild(deltaNode((sAvg / mean(prev.steps) - 1) * 100, 0, true, '%', ''));
-        sm.m.title = 'Average steps per logged day. Small number: change vs last week\'s average.';
+      if (sAvg !== null) {
+        const sl = document.createElement('div');
+        sl.className = 'd-delta';
+        setStepsLegend(sl, sAvg);
+        sm.disp.appendChild(sl);
+        sm.m.title = 'Average steps per logged day. Small number: that average as a % of 10,000.';
       }
       row.appendChild(sm.m);
 
@@ -2231,7 +2841,7 @@
   // Page left open past midnight → roll over to the new day.
   function dailyRolloverCheck() {
     const ae = document.activeElement;
-    if (dKey(new Date()) !== dailyRenderedToday && !(ae && ae.tagName === 'INPUT')) renderDaily();
+    if (dKey(dNow()) !== dailyRenderedToday && !(ae && ae.tagName === 'INPUT')) renderDaily();
   }
   window.addEventListener('focus', dailyRolloverCheck);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) dailyRolloverCheck(); });
@@ -2239,7 +2849,7 @@
 
   /* ================= View switch ================= */
   function setView(view) {
-    if (view !== 'hit' && view !== 'daily') view = 'hit';
+    if (view !== 'hit' && view !== 'daily' && view !== 'trends') view = 'hit';
     document.body.dataset.view = view;
     document.querySelectorAll('.seg[data-view]').forEach(b => {
       const on = b.dataset.view === view;
@@ -2248,6 +2858,7 @@
     });
     try { localStorage.setItem('hit_active_view', view); } catch (e) {}
     if (view === 'daily') dailyRolloverCheck();
+    if (view === 'trends') renderTrends();
   }
 
   loadLocal();
@@ -2255,19 +2866,16 @@
   renderDaily();
   setView(document.body.dataset.view);
   setDMode(document.body.dataset.dmode);
-  if (syncCfg.apiKey && syncCfg.binId) {
-    pullFromCloud(true);
-  }
-  window.addEventListener('focus', () => {
-    if (syncCfg.apiKey && syncCfg.binId) {
-      pullFromCloud(true);
-    }
+  if (syncReady()) pullFromCloud(true);
+  window.addEventListener('focus', maybePull);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      // leaving the page: send any edit still waiting for its debounce
+      if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; if (syncActive()) pushToCloud(); }
+    } else maybePull();
   });
-  setInterval(() => {
-    if (syncCfg.apiKey && syncCfg.binId && !document.hidden) {
-      pullFromCloud(true);
-    }
-  }, 15000);
+  // Gist has no tight request cap, so it also refreshes once a minute while the page is open and visible
+  setInterval(() => { if (isGist() && !document.hidden) maybePull(); }, 60000);
 </script>
 </body>
 </html>
