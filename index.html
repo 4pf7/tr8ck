@@ -203,6 +203,9 @@
     background: #1a160e;
   }
 
+  /* the column for the current calendar week */
+  thead th.cur-wk { background: var(--accent-soft); color: #8cc5e8; box-shadow: inset 0 0 0 1px rgba(82, 156, 202, 0.55); }
+
   /* Sticky Exercise Meta Block (Name + Start Weight + Freq) */
   th.ex-col, td.ex-col {
     position: sticky;
@@ -546,7 +549,22 @@
 
   /* ===== Trends ===== */
   #viewTrends { max-width: 1400px; margin: 0 auto; }
-  .t-wrap { max-width: 760px; }
+  .t-wrap { max-width: 760px; margin: 0 auto; }
+  body[data-key="open"] .daily-top .legend { display: block; }
+  .key-row { display: flex; align-items: center; gap: 8px; margin: 0 0 8px 0; min-width: 0; }
+  .key-btn, .key-gear {
+    background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--text-muted);
+    font: inherit; font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px; cursor: pointer; flex: none;
+  }
+  .key-btn:hover, .key-gear:hover { color: var(--text); }
+  .key-gear { margin-left: auto; font-size: 14px; line-height: 1.1; padding: 3px 9px; }
+  .key-btn .caret { display: inline-block; margin-left: 2px; transition: transform 0.15s ease; }
+  body[data-key="open"] .key-btn .caret { transform: rotate(90deg); }
+  .goal-chip {
+    background: var(--accent-soft); border: none; color: #8cc5e8; font: inherit; font-size: 11px; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  }
+  .goal-chip.dim { background: rgba(255,255,255,0.06); color: var(--text-muted); }
   .t-range { margin: 0 0 12px 0; }
   .t-card { background: var(--tile); border-radius: 17px; padding: 13px 14px 8px; margin-bottom: 10px; }
   .t-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 4px; }
@@ -653,7 +671,7 @@
 
   /* ===== Daily Log ===== */
   #viewDaily { max-width: 1400px; margin: 0 auto; }
-  .daily-wrap { max-width: 640px; }
+  .daily-wrap { max-width: 640px; margin: 0 auto; }
   /* Daily Log: the whole top of the page (tabs, title, buttons, legend, tiles, column heads) stays pinned */
   body[data-view="daily"] #topComplex {
     position: sticky; top: 0; z-index: 30;
@@ -662,8 +680,8 @@
     margin-top: -8px;
   }
   body[data-view="daily"] .view-bar, body[data-view="daily"] .header { margin-bottom: 10px; }
-  .daily-top { max-width: 640px; }
-  .daily-top .legend { display: block; margin: 0 0 9px 0; font-size: 10.5px; line-height: 1.55; }
+  .daily-top { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .daily-top .legend { display: none; margin: 0 0 9px 0; font-size: 10.5px; line-height: 1.55; }
   .daily-top .legend-item { display: inline; margin-right: 12px; white-space: nowrap; }
   .daily-top .legend-item strong { color: var(--text); font-weight: 600; }
   .daily-top .d-summary { margin-bottom: 8px; }
@@ -840,9 +858,10 @@
 
   /* ----- Days / Weeks switch ----- */
   .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  body[data-dmode="weeks"] .only-days, body[data-dmode="weeks"] #dailyList { display: none !important; }
-  body[data-dmode="days"] .only-weeks, body[data-dmode="days"] #weekList { display: none !important; }
-  body[data-dmode="weeks"] .d-grid { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
+  body:not([data-dmode="days"]) .only-days, body:not([data-dmode="days"]) #dailyList { display: none !important; }
+  body:not([data-dmode="weeks"]) .only-weeks, body:not([data-dmode="weeks"]) #weekList { display: none !important; }
+  body:not([data-dmode="months"]) .only-months, body:not([data-dmode="months"]) #monthList { display: none !important; }
+  body[data-dmode="weeks"] .d-grid, body[data-dmode="months"] .d-grid { grid-template-columns: 64px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
 
   /* ----- weekly rows ----- */
   .w-row .d-date .dom { white-space: normal; font-size: 12px; line-height: 1.25; }
@@ -882,8 +901,8 @@
   }
 
   @media (max-width: 520px) {
-    .d-grid, body[data-dmode="weeks"] .d-grid { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 5px; }
-    body[data-dmode="weeks"] .d-grid { grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); }
+    .d-grid, body[data-dmode="weeks"] .d-grid, body[data-dmode="months"] .d-grid { grid-template-columns: 40px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 5px; }
+    body[data-dmode="weeks"] .d-grid, body[data-dmode="months"] .d-grid { grid-template-columns: 58px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); }
     .d-head { padding: 2px 10px 8px 10px; font-size: 10.5px; }
     .d-head small { font-size: 9px; }
     .d-row { padding: 14px 10px 10px; border-radius: 15px; }
@@ -899,17 +918,20 @@
     .w-row .d-date .dom { font-size: 11.5px; }
     .daily-top .legend-item { white-space: normal; }
     .view-bar .seg { padding: 8px 7px; font-size: 12px; }
-    .view-bar .seg[aria-label] { font-size: 14px; }
   }
-  @media (max-width: 380px) {
+  @media (max-width: 400px) {
     .view-bar .seg { padding: 8px 4px; }
+  }
+  @media (max-width: 370px) {
+    .view-bar .seg { padding: 8px 3px; font-size: 11.5px; }
+    .view-bar { column-gap: 4px; }
     .view-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 6px; }
   }
 </style>
 </head>
 <body data-view="hit" data-dmode="days">
 <script>
-  try { { const v = localStorage.getItem('hit_active_view'); if (v === 'daily' || v === 'trends') document.body.dataset.view = v; } if (localStorage.getItem('daily_mode') === 'weeks') document.body.dataset.dmode = 'weeks'; } catch (e) {}
+  try { { const v = localStorage.getItem('hit_active_view'); if (v === 'daily' || v === 'trends') document.body.dataset.view = v; } { const m = localStorage.getItem('daily_mode'); if (m === 'weeks' || m === 'months') document.body.dataset.dmode = m; if (localStorage.getItem('key_open') === '1') document.body.dataset.key = 'open'; } } catch (e) {}
 </script>
 
 <div id="topComplex">
@@ -922,7 +944,7 @@
   <div class="seg-group only-daily" role="tablist" aria-label="Energy Log layout">
     <button class="seg" role="tab" data-dmode="days" onclick="setDMode('days')">Days</button>
     <button class="seg" role="tab" data-dmode="weeks" onclick="setDMode('weeks')">Weeks</button>
-    <button class="seg" onclick="openSettings()" aria-label="Energy Log settings" title="Settings: day start, goal, CSV">&#9881;</button>
+    <button class="seg" role="tab" data-dmode="months" onclick="setDMode('months')">Months</button>
   </div>
 </div>
 
@@ -952,6 +974,11 @@
   </div>
 </div>
 <div class="daily-top only-daily">
+<div class="key-row">
+      <button class="key-btn" id="keyBtn" onclick="toggleKey()" aria-expanded="false">Key <span class="caret">&#9656;</span></button>
+      <button class="goal-chip" id="goalChip" onclick="openSettings()" style="display:none"></button>
+      <button class="key-gear" onclick="openSettings()" aria-label="Energy Log settings" title="Settings: day start, goal, CSV">&#9881;</button>
+    </div>
 <div class="legend only-days">
       <div class="legend-item"><strong>Big number</strong> = 7-day average</div>
       <div class="legend-item"><strong>Bar</strong> = days logged in that average</div>
@@ -968,6 +995,14 @@
       <div class="legend-item"><strong>kg</strong> = week avg, last weight below, small = first&rarr;last day</div>
       <div class="legend-item"><strong>&deg;C</strong> = week avg of reading 1, small = avg rise to reading 2</div>
       <div class="legend-item"><strong>steps</strong> = week avg per logged day, total below, small = % of 10,000 (colour scale as daily)</div>
+      <div class="legend-item"><strong>Maintenance %</strong> = vs the previous 28 days</div>
+    </div>
+<div class="legend only-months">
+      <div class="legend-item"><strong>Months</strong> = blocks of 4 weeks (Mon&ndash;Sun), newest first</div>
+      <div class="legend-item"><strong>kcal</strong> = block total, avg per logged day below</div>
+      <div class="legend-item"><strong>kg</strong> = block avg, last weight below, small = first&rarr;last day</div>
+      <div class="legend-item"><strong>&deg;C</strong> = avg of reading 1, small = avg rise to reading 2</div>
+      <div class="legend-item"><strong>steps</strong> = avg per logged day, total below, small = % of 10,000</div>
       <div class="legend-item"><strong>Maintenance %</strong> = vs the previous 28 days</div>
     </div>
 <div class="d-summary">
@@ -1026,8 +1061,10 @@
   <div class="daily-wrap">
     <div id="dailyList"></div>
     <div id="weekList"></div>
+    <div id="monthList"></div>
     <button class="btn d-more only-days" onclick="showEarlierDays()">Show 30 earlier days</button>
     <button class="btn d-more only-weeks" onclick="showEarlierWeeks()">Show 12 earlier weeks</button>
+    <button class="btn d-more only-months" onclick="showEarlierMonths()">Show 6 earlier blocks</button>
   </div>
 </div>
 
@@ -1624,7 +1661,15 @@
     tr.appendChild(restTd);
   }
 
+  // Week 1 of the programme is ISO week 49 of 2026 (Mon 30 Nov 2026); this returns the 0-based column for today, or -1 outside the 16 weeks
+  const PROGRAM_START = new Date(2026, 10, 30);
+  function currentLiftWeek() {
+    const wk = Math.floor(Math.round((mondayOf(dNow()) - PROGRAM_START) / 86400000) / 7);
+    return wk >= 0 && wk < WEEKS ? wk : -1;
+  }
+
   function renderTable() {
+    const curWk = currentLiftWeek();
     const headerRow = document.getElementById('headerRow');
     headerRow.innerHTML = `
       <th class="ex-col">
@@ -1642,6 +1687,7 @@
       const isDeload = state.deloadEnabled && wk === 10;
       th.textContent = isDeload ? `W${wk + 1} DL` : `W${wk + 1}`;
       if (isDeload) th.classList.add('deload-col');
+      if (wk === curWk) { th.classList.add('cur-wk'); th.title = 'This week (ISO week ' + isoWeekNo(dOffset(PROGRAM_START, wk * 7)) + ')'; }
       headerRow.appendChild(th);
     }
 
@@ -2120,6 +2166,7 @@
     updateDailySummary();
     updateTodayDot();
     renderWeeks();
+    renderMonths();
     schedulePush(1500);
   }
 
@@ -2229,6 +2276,7 @@
     updateDailySummary();
     updateTodayDot();
     renderWeeks();
+    renderMonths();
     if (document.body.dataset.view === 'trends') renderTrends();
   }
 
@@ -2341,6 +2389,7 @@
     const est = estimateMaintenance();
     const manual = state.dcfg && state.dcfg.maint > 0 ? state.dcfg.maint : null;
     const maint = manual || (est.ok ? est.value : null);
+    updateGoalChip();
 
     document.getElementById('sumMaint').textContent = maint ? (manual ? '' : '≈ ') + fmtInt(maint) : '–';
     document.getElementById('sumMaintSub').textContent =
@@ -2454,22 +2503,57 @@
   }
 
   // when you'd reach the goal weight at your last-7-day pace (intake vs maintenance)
+  function toggleKey() {
+    const open = document.body.dataset.key !== 'open';
+    if (open) document.body.dataset.key = 'open'; else delete document.body.dataset.key;
+    document.getElementById('keyBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+    try { localStorage.setItem('key_open', open ? '1' : '0'); } catch (e) {}
+  }
+
+  // where you are heading: weeks to the goal weight at your last-7-day intake vs maintenance
+  function goalProjection() {
+    const g = dCfg();
+    if (!g.goalW || g.goal === 'maintain') return null;
+    const now = dNow();
+    const cur = dTrailing(now, 'w').avg, cal = dTrailing(now, 'c').avg, maint = currentMaint();
+    if (cur === null || cal === null || !maint) return { state: 'nodata', goalW: g.goalW };
+    const remaining = cur - g.goalW;
+    if ((g.goal === 'lose' && remaining <= 0) || (g.goal === 'gain' && remaining >= 0)) return { state: 'reached', goalW: g.goalW };
+    const perDay = (maint - cal) / KCAL_PER_KG;
+    const rate = g.goal === 'lose' ? perDay : -perDay;   // kg per day toward the goal
+    if (rate < 0.0005) return { state: 'stalled', goalW: g.goalW };
+    const days = Math.abs(remaining) / rate;
+    return { state: 'ok', goalW: g.goalW, cur, rate, days, dir: remaining > 0 ? -1 : 1, weeks: Math.max(1, Math.round(days / 7)), date: dOffset(now, Math.round(days)) };
+  }
+
+  function updateGoalChip() {
+    const el = document.getElementById('goalChip');
+    if (!el) return;
+    const q = goalProjection();
+    if (!q) { el.style.display = 'none'; return; }
+    let t = 'Goal ' + q.goalW + ' kg', dim = false;
+    if (q.state === 'ok') {
+      t += q.days > 730 ? ' · 2+ years' : ' · ' + q.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: q.days > 300 ? 'numeric' : undefined }) + ' · ' + q.weeks + ' wk' + (q.weeks === 1 ? '' : 's');
+    } else if (q.state === 'reached') t += ' · reached';
+    else if (q.state === 'stalled') { t += ' · not moving yet'; dim = true; }
+    else dim = true;
+    el.textContent = t;
+    el.classList.toggle('dim', dim);
+    el.style.display = '';
+    el.title = etaText();
+  }
+
   function etaText() {
     const g = dCfg();
     if (g.goal === 'maintain') return '';
     if (!g.goalW) return 'Add a goal weight to see when you would reach it at your current pace.';
-    const now = dNow();
-    const cur = dTrailing(now, 'w').avg, cal = dTrailing(now, 'c').avg, maint = currentMaint();
-    if (cur === null || cal === null || !maint) return 'Needs a few days of weight and calories, plus a maintenance number.';
-    const remaining = cur - g.goalW;
-    if ((g.goal === 'lose' && remaining <= 0) || (g.goal === 'gain' && remaining >= 0)) return 'You are at or past your goal of ' + g.goalW + ' kg.';
-    const perDay = (maint - cal) / KCAL_PER_KG;          // kg lost per day (negative = gaining)
-    const rate = g.goal === 'lose' ? perDay : -perDay;
-    if (rate < 0.0005) return 'At your last-7-day intake you are not moving toward ' + g.goalW + ' kg.';
-    const days = Math.abs(remaining) / rate;
-    if (days > 730) return 'At your last-7-day pace, ' + g.goalW + ' kg is more than two years away.';
-    const when = dOffset(now, Math.round(days)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: days > 300 ? 'numeric' : undefined });
-    return 'At your last-7-day pace you would reach ' + g.goalW + ' kg around ' + when + ' (about ' + Math.max(1, Math.round(days / 7)) + ' weeks).';
+    const q = goalProjection();
+    if (q.state === 'nodata') return 'Needs a few days of weight and calories, plus a maintenance number.';
+    if (q.state === 'reached') return 'You are at or past your goal of ' + g.goalW + ' kg.';
+    if (q.state === 'stalled') return 'At your last-7-day intake you are not moving toward ' + g.goalW + ' kg.';
+    if (q.days > 730) return 'At your last-7-day pace, ' + g.goalW + ' kg is more than two years away.';
+    const when = q.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: q.days > 300 ? 'numeric' : undefined });
+    return 'At your last-7-day pace you would reach ' + g.goalW + ' kg around ' + when + ' (about ' + q.weeks + ' week' + (q.weeks === 1 ? '' : 's') + '). The dotted line shows that path.';
   }
 
   function openSettings() {
@@ -2523,7 +2607,12 @@
   const TREND_DEFS = [
     { key: 'w', title: 'Weight', sub: '7-day average · dots are single days', unit: 'kg', color: '#69a8df',
       raw: d => dayValue(dayE(d), 'w'), avg: d => dTrailing(d, 'w').avg, fmt: v => v.toFixed(1),
-      refs: () => { const g = dCfg(); return g.goalW && g.goal !== 'maintain' ? [{ v: g.goalW, label: 'goal ' + g.goalW, edge: true }] : []; },
+      refs: () => {
+        const g = dCfg(); if (!(g.goalW && g.goal !== 'maintain')) return [];
+        const q = goalProjection();
+        const when = q && q.state === 'ok' && q.days <= 730 ? ' · ' + q.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
+        return [{ v: g.goalW, label: 'goal ' + g.goalW + when }];
+      },
       cap: () => etaText() },
     { key: 'c', title: 'Calories', sub: '7-day average · dots are single days', unit: 'kcal', color: '#e5be70', min0: true,
       raw: d => dayValue(dayE(d), 'c'), avg: d => dTrailing(d, 'c').avg, fmt: v => fmtInt(v),
@@ -2588,8 +2677,21 @@
         return;
       }
 
+      // weight: extend the chart to the right so the dotted path to the goal is visible
+      let pr = null, future = 0, endV = null;
+      if (def.key === 'w') {
+        const q = goalProjection();
+        if (q && q.state === 'ok') {
+          pr = q;
+          future = Math.max(7, Math.min(Math.ceil(q.days), 182));
+          endV = q.cur + q.dir * q.rate * future;
+          endV = q.dir < 0 ? Math.max(q.goalW, endV) : Math.min(q.goalW, endV);
+        }
+      }
+      const NT = N + future;
       const vals = [];
       raw.concat(avg).forEach(v => { if (v !== null) vals.push(v); });
+      if (pr) { vals.push(pr.cur); vals.push(endV); }
       refs.forEach(r => { if (!r.edge) vals.push(r.v); });
       let lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
       if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
@@ -2597,7 +2699,7 @@
       lo -= pad; hi += pad;
       if (def.min0 && lo < 0) lo = 0;
       const tk = niceTicks(lo, hi, 4);
-      const xOf = i => ml + (W - ml - mr) * (i / (N - 1));
+      const xOf = i => ml + (W - ml - mr) * (i / (NT - 1));
       const yOf = v => mt + (H - mt - mb) * (1 - (v - lo) / (hi - lo));
       chart.xOf = xOf; chart.yOf = yOf;
       const dec = Math.max(0, -Math.floor(Math.log10(tk.step)));
@@ -2610,8 +2712,8 @@
              '<text x="' + (ml - 6) + '" y="' + (+y + 3.5) + '" text-anchor="end" fill="rgba(255,255,255,0.38)" font-size="10">' + tickTxt(t) + '</text>';
       });
       [0, 1, 2, 3].forEach(k => {
-        const i = Math.round(k * (N - 1) / 3);
-        g += '<text x="' + xOf(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + (k === 0 ? 'start' : k === 3 ? 'end' : 'middle') + '" fill="rgba(255,255,255,0.38)" font-size="10">' + dFmt(dates[i]) + '</text>';
+        const i = Math.round(k * (NT - 1) / 3);
+        g += '<text x="' + xOf(i).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="' + (k === 0 ? 'start' : k === 3 ? 'end' : 'middle') + '" fill="rgba(255,255,255,0.38)" font-size="10">' + dFmt(dOffset(today, i - (N - 1))) + '</text>';
       });
       refs.forEach(r => {
         if (r.edge && (r.v < lo || r.v > hi)) return;
@@ -2631,6 +2733,11 @@
       });
       g += '<path d="' + path + '" fill="none" stroke="' + def.color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
       g += '<circle cx="' + xOf(last).toFixed(1) + '" cy="' + yOf(avg[last]).toFixed(1) + '" r="3.5" fill="' + def.color + '" stroke="#1a1a1a" stroke-width="2"/>';
+      if (pr) {
+        g += '<line x1="' + xOf(N - 1).toFixed(1) + '" x2="' + xOf(N - 1).toFixed(1) + '" y1="' + mt + '" y2="' + (H - mb) + '" stroke="rgba(255,255,255,0.1)"/>' +
+             '<path d="M' + xOf(N - 1).toFixed(1) + ' ' + yOf(pr.cur).toFixed(1) + ' L' + xOf(NT - 1).toFixed(1) + ' ' + yOf(endV).toFixed(1) + '" fill="none" stroke="' + def.color + '" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="0.1 6"/>' +
+             '<circle cx="' + xOf(NT - 1).toFixed(1) + '" cy="' + yOf(endV).toFixed(1) + '" r="3.5" fill="#1a1a1a" stroke="' + def.color + '" stroke-width="1.8"/>';
+      }
       g += '<line class="t-x" y1="' + mt + '" y2="' + (H - mb) + '" stroke="rgba(255,255,255,0.35)" style="display:none"/>' +
            '<circle class="t-hd" r="4.5" fill="' + def.color + '" stroke="#1a1a1a" stroke-width="2" style="display:none"/>' +
            '<rect class="t-hit" x="' + ml + '" y="0" width="' + (W - ml - mr) + '" height="' + (H - mb) + '" fill="transparent"/>';
@@ -2642,7 +2749,7 @@
       const move = ev => {
         const r = svg.getBoundingClientRect();
         const x = (ev.clientX - r.left) / r.width * W;
-        setTrendHover(Math.max(0, Math.min(N - 1, Math.round((x - ml) / (W - ml - mr) * (N - 1)))));
+        setTrendHover(Math.max(0, Math.min(N - 1, Math.round((x - ml) / (W - ml - mr) * (NT - 1)))));
       };
       hit.addEventListener('pointermove', move);
       hit.addEventListener('pointerdown', move);
@@ -2694,10 +2801,11 @@
 
   function mondayOf(d) { return dOffset(d, -((d.getDay() + 6) % 7)); }
 
-  function weekStats(monday) {
+  function weekStats(monday, span) {
+    span = span || 7;
     const entries = state.daily || {};
     const st = { cals: [], weights: [], temps: [], t1: [], t2: [], gaps: [], steps: [], logged: 0, complete: true };
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < span; i++) {
       const e = entries[dKey(dOffset(monday, i))];
       if (e && Object.keys(e).length) st.logged++;
       if (e && typeof e.c === 'number') st.cals.push(e.c);
@@ -2744,35 +2852,49 @@
     return { m, disp };
   }
 
-  function renderWeeks() {
-    const list = document.getElementById('weekList');
+  const MONTHS_KEY = 'daily_months_shown_v1';
+  let monthsShown = 6;
+  try { const n = parseInt(localStorage.getItem(MONTHS_KEY), 10); if (n >= 6) monthsShown = n; } catch (e) {}
+
+  function renderWeeks() { renderBlocks('weekList', 7, weeksShown); }
+  function renderMonths() { renderBlocks('monthList', 28, monthsShown); }
+
+  // one row per block of `span` days (7 = a week, 28 = four weeks), always starting on a Monday
+  function renderBlocks(listId, span, shown) {
+    const list = document.getElementById(listId);
     if (!list) return;
     list.innerHTML = '';
+    const isMonth = span > 7;
     const thisMonday = mondayOf(dNow());
+    const mShort = d => d.toLocaleDateString('en-GB', { month: 'short' });
 
-    for (let i = 0; i < weeksShown; i++) {
-      const mon = dOffset(thisMonday, -7 * i);
-      const sun = dOffset(mon, 6);
-      const st = weekStats(mon);
-      const prev = weekStats(dOffset(mon, -7));
+    for (let i = 0; i < shown; i++) {
+      const mon = dOffset(thisMonday, -(span - 7) - span * i);   // the block ends with the Sunday of the week it covers
+      const end = dOffset(mon, span - 1);
+      const st = weekStats(mon, span);
 
       const row = document.createElement('div');
-      row.className = 'd-row d-grid w-row' + (i === 0 ? ' cur' : '') + (st.complete ? ' complete' : '');
+      row.className = 'd-row d-grid w-row' + (i === 0 ? ' cur' : '') + (!isMonth && st.complete ? ' complete' : '');
 
-      const sameMonth = mon.getMonth() === sun.getMonth();
-      const range = sameMonth
-        ? mon.getDate() + '–' + sun.getDate() + ' ' + sun.toLocaleDateString('en-GB', { month: 'short' })
-        : mon.getDate() + ' ' + mon.toLocaleDateString('en-GB', { month: 'short' }) + '–' + sun.getDate() + ' ' + sun.toLocaleDateString('en-GB', { month: 'short' });
       const dateEl = document.createElement('div');
       dateEl.className = 'd-date';
-      dateEl.innerHTML = '<span class="wk">Wk ' + isoWeekNo(mon) + '</span><span class="dom">' + range + '</span>' +
-        '<span class="sub">' + (i === 0 ? 'this week' : st.logged + '/7 days') + '</span>';
+      if (isMonth) {
+        dateEl.innerHTML = '<span class="wk">Wk ' + isoWeekNo(mon) + '–' + isoWeekNo(dOffset(mon, span - 7)) + '</span>' +
+          '<span class="dom">' + mon.getDate() + ' ' + mShort(mon) + '</span><span class="dom">– ' + end.getDate() + ' ' + mShort(end) + '</span>' +
+          '<span class="sub">' + (i === 0 ? 'latest 4 wks' : st.logged + '/' + span + ' days') + '</span>';
+      } else {
+        const range = mon.getMonth() === end.getMonth()
+          ? mon.getDate() + '–' + end.getDate() + ' ' + mShort(end)
+          : mon.getDate() + ' ' + mShort(mon) + '–' + end.getDate() + ' ' + mShort(end);
+        dateEl.innerHTML = '<span class="wk">Wk ' + isoWeekNo(mon) + '</span><span class="dom">' + range + '</span>' +
+          '<span class="sub">' + (i === 0 ? 'this week' : st.logged + '/7 days') + '</span>';
+      }
       row.appendChild(dateEl);
 
       // calories: total + average per logged day
       const c = st.cals.length ? { total: st.cals.reduce((x, y) => x + y, 0), avg: mean(st.cals) } : null;
       const cm = wMetric('f-c', c ? fmtInt(c.total) : '–', c ? 'avg <b>' + fmtInt(c.avg) + '</b>' : '');
-      cm.m.title = c ? st.cals.length + ' of 7 days logged' : '';
+      cm.m.title = c ? st.cals.length + ' of ' + span + ' days logged' : '';
       row.appendChild(cm.m);
 
       // weight: average, last weight, and change first → last day
@@ -2785,19 +2907,19 @@
       const wm = wMetric('f-w', wText, wSub);
       if (wDelta !== null) {
         wm.disp.appendChild(deltaNode(wDelta, 1, false, 'kg', '', 'w'));
-        wm.m.title = 'Change from the first to the last weigh-in this week';
+        wm.m.title = 'Change from the first to the last weigh-in in this ' + (isMonth ? 'block' : 'week');
       }
       row.appendChild(wm.m);
 
-      // temp: week average of reading 1; small = average rise from reading 1 to reading 2
+      // temp: average of reading 1; small = average rise from reading 1 to reading 2
       const tm = wMetric('f-t', st.temps.length ? mean(st.temps).toFixed(2) : '–', st.gaps.length ? '2nd−1st' : '');
       if (st.gaps.length) {
         tm.disp.appendChild(deltaNode(mean(st.gaps), 2, true, '', ''));
-        tm.m.title = 'Week average of reading 1. Small number: average rise from reading 1 to reading 2.';
+        tm.m.title = 'Average of reading 1. Small number: average rise from reading 1 to reading 2.';
       }
       row.appendChild(tm.m);
 
-      // steps: average per logged day, total below, small = change vs last week's average
+      // steps: average per logged day, total below, small = % of 10,000
       const sAvg = st.steps.length ? mean(st.steps) : null;
       const sTot = st.steps.reduce((x, y) => x + y, 0);
       const sm = wMetric('f-p', sAvg !== null ? fmtInt(sAvg) : '–', sAvg !== null ? 'tot <b>' + fmtInt(sTot) + '</b>' : '');
@@ -2814,6 +2936,12 @@
     }
   }
 
+  function showEarlierMonths() {
+    monthsShown += 6;
+    try { localStorage.setItem(MONTHS_KEY, String(monthsShown)); } catch (e) {}
+    renderMonths();
+  }
+
   function showEarlierWeeks() {
     weeksShown += 12;
     try { localStorage.setItem(WEEKS_KEY, String(weeksShown)); } catch (e) {}
@@ -2821,7 +2949,7 @@
   }
 
   function setDMode(mode) {
-    if (mode !== 'weeks') mode = 'days';
+    if (mode !== 'weeks' && mode !== 'months') mode = 'days';
     document.body.dataset.dmode = mode;
     document.querySelectorAll('.seg[data-dmode]').forEach(b => {
       const on = b.dataset.dmode === mode;
@@ -2830,6 +2958,7 @@
     });
     try { localStorage.setItem('daily_mode', mode); } catch (e) {}
     if (mode === 'weeks') renderWeeks();
+    if (mode === 'months') renderMonths();
   }
 
   function showEarlierDays() {
